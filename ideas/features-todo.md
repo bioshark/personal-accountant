@@ -10,7 +10,7 @@ None open.
 
 - [ ] **Validate inputs at service and DB level.**
     - Text: description, source, category and names can be blank; anything over 255 chars fails at the DB (`varchar(255)` in V1) as a 500.
-      The forms now cap input at 255 (`maxlength`), but the service doesn't check either.
+      The forms now cap input at 255 (`maxlength`), but the service doesn't check either. Done: add some tests.
     - Saving percentages: `addSaving` only checks against the unallocated share (negative passes); `editSaving` checks nothing, so savings
       can sum past 100% or go negative.
     - DB: no `CHECK` constraints exist, so the DB accepts any of the above.
