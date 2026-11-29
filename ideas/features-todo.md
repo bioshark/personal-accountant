@@ -10,9 +10,9 @@ None open.
 
 - [ ] **Validate inputs at service and DB level.**
     - Text: description, source, category and names can be blank; anything over 255 chars fails at the DB (`varchar(255)` in V1) as a 500.
-      The forms now cap input at 255 (`maxlength`), but the service doesn't check either. Done: add some tests.
-    - Saving percentages: `addSaving` only checks against the unallocated share (negative passes); `editSaving` checks nothing, so savings
-      can sum past 100% or go negative.
+      The forms now cap input at 255 (`maxlength`), but the service doesn't check either. Done: Check and add some tests.
+    - Saving percentages: `addSaving` only checks against the unallocated share (negative passes - it's fixed now); `editSaving` checks nothing, so
+      savings can sum past 100% or go negative. - in progress
     - DB: no `CHECK` constraints exist, so the DB accepts any of the above.
 - [ ] **Define/enforce duplicate recurring-template pull behavior per month.**
     - Where: `pullTemplatesIntoMonth` creates a new pending payment and adds its amount to the budget for every selected template, with no
@@ -42,7 +42,7 @@ None open.
 - [ ] Move `EndDateBackfillRunner` into a versioned Flyway data migration, then remove the runner.
 - [ ] **Replace `findAll()` child-ID scans and eager loading before Search grows.**
     - Where: `removePaymentById`, `editPayment`, `removeIncomeById`, `editIncome`, `removeSavingById`, `editSaving` and pending-payment lookups
-      load every month to find one child; all five child collections of `MonthlyExpenseEntity` are `FetchType.EAGER`.
+      load every month to find one child; all five child collections of `MonthlyExpenseEntity` are `FetchType.EAGER`. Fixed already are: editSaving...
     - Effect: each such action loads the whole database into memory; fine for a few years of data, increasingly slow after that.
 
 - [ ] Extract repeated detail-page cards/modals and inline CSS/JS into fragments/static assets.

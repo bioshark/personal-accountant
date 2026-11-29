@@ -49,8 +49,7 @@ public class SavingsService {
     }
 
     public MonthlyExpenseEntity editSaving(Long savingId, String name, double percentage) {
-        MonthlyExpenseEntity entity = repository.findAll().stream()
-                .filter(e -> e.getSavings().stream().anyMatch(s -> s.getId().equals(savingId)))
+        MonthlyExpenseEntity entity = repository.findSavingById(savingId).stream()
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Saving not found: " + savingId));
         requireOpen(entity);
@@ -59,6 +58,9 @@ public class SavingsService {
                 .filter(s -> s.getId().equals(savingId))
                 .findFirst().orElseThrow();
         saving.setName(name);
+        // TODO
+        //  even though the percentages are recalculated, more precisely adjustUnallocated(), on the page reloade/redirection,
+        //  we should stop introducing a wrong percentage here, before reload. for example negative value.
         saving.setPercentage(percentage);
         return repository.save(entity);
     }

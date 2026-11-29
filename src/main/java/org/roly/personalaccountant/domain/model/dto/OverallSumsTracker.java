@@ -137,6 +137,9 @@ public class OverallSumsTracker implements Listener<BaseTransaction> {
         if (saving.getPercentage() > unallocatedPercentage) {
             throw new IllegalArgumentException("Saving percentage is higher than unallocated percentage");
         }
+        if (saving.getPercentage() < 0) {
+            throw new IllegalArgumentException("Saving percentage can not be negative");
+        }
         this.savings.add(saving);
         adjustUnallocated();
         adjustSavings(cashLeft);

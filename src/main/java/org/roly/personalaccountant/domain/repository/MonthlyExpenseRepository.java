@@ -26,4 +26,11 @@ public interface MonthlyExpenseRepository extends JpaRepository<MonthlyExpenseEn
             """)
     boolean existsOverlappingMonth(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate, @Param("id") Long id);
 
+    @Query("""
+            select m
+            from  MonthlyExpenseEntity m
+            join SavingEntity e on e.monthlyExpense.id = m.id
+            where e.id = :id
+            """)
+    Optional<MonthlyExpenseEntity> findSavingById(@Param("id") Long id);
 }
