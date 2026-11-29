@@ -2,7 +2,7 @@ package org.roly.personalaccountant.domain.model.dto;
 
 public class Saving {
 
-    private Long id;
+    private final Long id;
     private String name;
     private double percentage;
     private double value;

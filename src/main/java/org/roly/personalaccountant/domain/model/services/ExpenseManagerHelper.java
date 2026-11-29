@@ -117,6 +117,12 @@ class ExpenseManagerHelper {
                 .findFirst().orElseThrow();
     }
 
+    static void valueCheck(String value, String entity) {
+        if (value == null || value.isEmpty() || value.length() > 255) {
+            throw new IllegalArgumentException(entity + " should be specified in less than 255 characters");
+        }
+    }
+
     @NonNull
     private static MonthlyExpenses getMonthlyExpenses(MonthlyExpenseEntity entity) {
         MonthlyExpenses dto = new MonthlyExpenses(

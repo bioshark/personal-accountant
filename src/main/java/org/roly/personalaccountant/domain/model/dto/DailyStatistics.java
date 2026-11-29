@@ -20,7 +20,7 @@ public class DailyStatistics {
     }
 
     public static double allocationFor(LocalDate date) {
-        return date.getDayOfWeek() == DayOfWeek.SATURDAY ? SATURDAY_MAX_ALLOCATION : DEFAULT_MAX_ALLOCATION;
+        return date.getDayOfWeek().equals(DayOfWeek.SATURDAY) ? SATURDAY_MAX_ALLOCATION : DEFAULT_MAX_ALLOCATION;
     }
 
     public static double totalAllocation(LocalDate startInclusive, LocalDate endInclusive) {
@@ -48,11 +48,11 @@ public class DailyStatistics {
     }
 
     public boolean isSaturday() {
-        return (this.date.getDayOfWeek() == DayOfWeek.SATURDAY);
+        return (this.date.getDayOfWeek().equals(DayOfWeek.SATURDAY));
     }
 
     public boolean isWeekEnd() {
-        return (this.date.getDayOfWeek() == DayOfWeek.SATURDAY || this.date.getDayOfWeek() == DayOfWeek.SUNDAY);
+        return (this.date.getDayOfWeek().equals(DayOfWeek.SATURDAY) || this.date.getDayOfWeek().equals(DayOfWeek.SUNDAY));
     }
 
     public double getDailyDifference() {
