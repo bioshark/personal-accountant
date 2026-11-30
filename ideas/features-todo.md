@@ -52,10 +52,6 @@ None open.
 
 - [ ] Expand README: setup, DB backup/recovery, migration/release, and local-only security notes.
 - [ ] Exclude `src/main/resources/db/migration` from IDE reformat-on-commit (avoids Flyway checksum mismatches).
-- [ ] **`ThreadConfig` is dead configuration.**
-    - Where: it only activates on `spring.thread-executor=virtual`, but `application.properties` sets `spring.threads.virtual.enabled=true`.
-    - Effect: the custom executor and Tomcat customizer never load; virtual threads come from Spring Boot's own support. The class and
-      `ThreadConfigTest` suggest otherwise.
 
 ## 6. Security (required before offering to others / any remote use)
 

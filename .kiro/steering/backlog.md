@@ -74,9 +74,6 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
     - Effect: every month load pulls everything; grows with years of data.
 - [ ] **`EndDateBackfillRunner` does a migration's job at startup.**
     - Effect: a one-off data fix runs on every boot and isn't recorded in the Flyway history.
-- [ ] **`ThreadConfig` is dead configuration.**
-    - Where: it activates on `spring.thread-executor=virtual`, but `application.properties` sets `spring.threads.virtual.enabled=true`.
-    - Effect: the class and `ThreadConfigTest` never take effect; virtual threads come from Spring Boot itself.
 - [ ] **`detail.html` is large and repetitive.**
     - Effect: repeated cards/modals and inline CSS/JS make every UI change harder.
 

@@ -3,7 +3,6 @@ package org.roly.personalaccountant.services;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.roly.personalaccountant.domain.model.dto.Payment.PaymentType.FIXED;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
@@ -20,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.json.JacksonTester;
 import org.springframework.boot.test.json.JsonContent;
+import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest
 class DiskServiceTest {
@@ -29,7 +29,7 @@ class DiskServiceTest {
     private static final String FILE_PATH = "./Payment-TEST.json";
 
     @Autowired
-    private ObjectMapper objectMapper;
+    private JsonMapper jsonMapper;
     @Autowired
     private DiskService diskService;
 
@@ -37,7 +37,7 @@ class DiskServiceTest {
 
     @BeforeEach
     void setup() {
-        JacksonTester.initFields(this, objectMapper);
+        JacksonTester.initFields(this, jsonMapper);
     }
 
 

@@ -1,13 +1,16 @@
 # Tech Stack
 
-- Java 25, Spring Boot 3.5 (web, data-jpa, thymeleaf, jooq), Maven wrapper (`./mvnw`).
-- H2 file database (`./data/personal-accountant` in dev). Schema owned by Flyway (`src/main/resources/db/migration`, V1–V4);
+- Java 25, Spring Boot 4.1 (starters: webmvc, data-jpa, jooq, flyway, thymeleaf; module `spring-boot-h2console`), Maven wrapper (`./mvnw`).
+  Boot 4 is modular: Flyway and the H2 console only auto-configure with their Boot modules, not with the plain `flyway-core` / `h2` jars.
+- Jackson 3 (`tools.jackson.*`, e.g. `JsonMapper`); the Jackson 2 `com.fasterxml.jackson.databind.ObjectMapper` is no longer a bean.
+- H2 2.4 file database (`./data/personal-accountant` in dev). Schema owned by Flyway (`src/main/resources/db/migration`, V1–V4);
   Hibernate runs with `ddl-auto=validate`.
 - jOOQ `DSLContext` used manually in `CategoryService` (no codegen yet).
 - Thymeleaf + Bootstrap 5.3 (CDN) for the UI; small REST API under `/v1/accountant/expenses`.
-- Tests: JUnit 5, AssertJ, Mockito, Spring `@SpringBootTest` / `@WebMvcTest`. Test profile disables Flyway and uses `create-drop`
+- Tests: JUnit 5, AssertJ, Mockito, Spring `@SpringBootTest` / `@WebMvcTest` (`org.springframework.boot.webmvc.test.autoconfigure`, from
+  `spring-boot-starter-webmvc-test`). Test profile disables Flyway and uses `create-drop`
   (`src/test/resources/application.properties`).
-- Virtual threads via `spring.threads.virtual.enabled=true`.
+- Virtual threads via `spring.threads.virtual.enabled=true` (no custom executor config).
 
 ## Commands
 

@@ -22,7 +22,6 @@
   idempotent+case-insensitive / trim / null-blank no-op; `archive` hides from active list.
 - `ExpenseControllerTest` (unit, Mockito) — generate new expense (success / failure).
 - `DiskServiceTest` — file read/write.
-- `ThreadConfigTest` — virtual threads config.
 - `PersonalAccountantApplicationTests` — context loads / main runs.
 
 ---

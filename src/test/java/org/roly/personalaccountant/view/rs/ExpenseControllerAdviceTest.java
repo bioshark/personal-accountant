@@ -13,7 +13,7 @@ import org.roly.personalaccountant.domain.model.services.MonthClosedException;
 import org.roly.personalaccountant.view.rs.controller.ExpenseController;
 import org.roly.personalaccountant.view.rs.mapper.ExpenseConverter;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
