@@ -49,8 +49,7 @@ public class SavingsService {
     }
 
     public MonthlyExpenseEntity editSaving(Long savingId, String name, double percentage) {
-        MonthlyExpenseEntity entity = repository.findSavingById(savingId).stream()
-                .findFirst()
+        MonthlyExpenseEntity entity = repository.findSavingById(savingId)
                 .orElseThrow(() -> new IllegalArgumentException("Saving not found: " + savingId));
         requireOpen(entity);
         valueCheck(name, "name");

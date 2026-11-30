@@ -385,6 +385,37 @@ class ExpenseManagerTest {
     }
 
     @Test
+    void shouldEditSavingNameAndPercentage() {
+        manager.addSaving(EXPENSE_MONTH, "Emergency", 10);
+        Long savingId = savingIdNamed("Emergency");
+
+        manager.editSaving(savingId, "Holiday", 20);
+
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getSavings())
+                .filteredOn(s -> s.getId() != null && s.getId().equals(savingId))
+                .singleElement()
+                .satisfies(s -> {
+                    assertThat(s.getName()).isEqualTo("Holiday");
+                    assertThat(s.getPercentage()).isEqualTo(20.0);
+                });
+    }
+
+    @Test
+    void shouldRejectEditingUnknownSaving() {
+        assertThatThrownBy(() -> manager.editSaving(999_999L, "Holiday", 20))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Saving not found");
+    }
+
+    private Long savingIdNamed(String name) {
+        return manager.getExpense(EXPENSE_MONTH).getStatistics().getSavings().stream()
+                .filter(s -> name.equals(s.getName()))
+                .findFirst()
+                .orElseThrow()
+                .getId();
+    }
+
+    @Test
     void shouldCreateMonthWithTemplatesAsPendingPaymentsAndBudgets() {
         manager.addNewMonthlyExpense(null, NEXT_START_DATE, null, List.of(RENT, ETF));
 

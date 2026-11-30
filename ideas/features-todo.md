@@ -9,10 +9,11 @@ None open.
 ## 2. Data Integrity & Validation
 
 - [ ] **Validate inputs at service and DB level.**
-    - Text: description, source, category and names can be blank; anything over 255 chars fails at the DB (`varchar(255)` in V1) as a 500.
-      The forms now cap input at 255 (`maxlength`), but the service doesn't check either. Done: Check and add some tests.
-    - Saving percentages: `addSaving` only checks against the unallocated share (negative passes - it's fixed now); `editSaving` checks nothing, so
-      savings can sum past 100% or go negative. - in progress
+    - Text creation: `Payment` and `Income` now reject null, blank and over-255-character description/category/source values. Edit paths still set
+      entity fields directly; month names and recurring-template names/categories also lack the same service-level validation. The forms cap input at
+      255 (`maxlength`), but that is not a server-side limit.
+    - Saving percentages: `addSaving` rejects negative values, but `NaN`/`Infinity` and invalid edited percentages are still accepted; savings can sum
+      past 100%.
     - DB: no `CHECK` constraints exist, so the DB accepts any of the above.
 - [ ] **Define/enforce duplicate recurring-template pull behavior per month.**
     - Where: `pullTemplatesIntoMonth` creates a new pending payment and adds its amount to the budget for every selected template, with no
