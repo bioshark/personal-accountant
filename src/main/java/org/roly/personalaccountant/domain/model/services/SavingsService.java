@@ -1,8 +1,9 @@
 package org.roly.personalaccountant.domain.model.services;
 
-import static org.roly.personalaccountant.utils.Utils.requireOpen;
-import static org.roly.personalaccountant.utils.Utils.toDto;
-import static org.roly.personalaccountant.utils.Utils.valueCheck;
+import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.requireOpen;
+import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.toDto;
+import static org.roly.personalaccountant.utils.Utils.map;
+import static org.roly.personalaccountant.utils.Utils.validateFields;
 
 import java.time.YearMonth;
 import org.roly.personalaccountant.domain.model.dto.MonthlyExpenses;
@@ -31,7 +32,7 @@ public class SavingsService {
         MonthlyExpenseEntity entity = helper.getEntity(yearMonth)
                 .orElseThrow(() -> new IllegalArgumentException(EXPENSE_NOT_FOUND + yearMonth));
         requireOpen(entity);
-        valueCheck(name, "name");
+        validateFields(map("name", name));
         MonthlyExpenses dto = toDto(entity);
         dto.getStatistics().addSaving(new Saving(null, name, percentage));
         entity.addSaving(new SavingEntity(name, percentage));
@@ -52,7 +53,7 @@ public class SavingsService {
         MonthlyExpenseEntity entity = repository.findSavingById(savingId)
                 .orElseThrow(() -> new IllegalArgumentException("Saving not found: " + savingId));
         requireOpen(entity);
-        valueCheck(name, "name");
+        validateFields(map("name", name));
         SavingEntity saving = entity.getSavings().stream()
                 .filter(s -> s.getId().equals(savingId))
                 .findFirst().orElseThrow();

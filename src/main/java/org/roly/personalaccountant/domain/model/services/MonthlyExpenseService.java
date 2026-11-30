@@ -1,9 +1,9 @@
 package org.roly.personalaccountant.domain.model.services;
 
-import static org.roly.personalaccountant.utils.Utils.applyTemplates;
+import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.applyTemplates;
+import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.requireOpen;
+import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.toDto;
 import static org.roly.personalaccountant.utils.Utils.map;
-import static org.roly.personalaccountant.utils.Utils.requireOpen;
-import static org.roly.personalaccountant.utils.Utils.toDto;
 import static org.roly.personalaccountant.utils.Utils.validateFields;
 
 import java.time.LocalDate;
@@ -19,7 +19,6 @@ import org.roly.personalaccountant.domain.model.entity.PaymentEntity;
 import org.roly.personalaccountant.domain.model.entity.RecurringPaymentTemplate;
 import org.roly.personalaccountant.domain.repository.MonthlyExpenseRepository;
 import org.roly.personalaccountant.utils.PaymentsGenerator;
-import org.roly.personalaccountant.utils.Utils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -92,7 +91,7 @@ public class MonthlyExpenseService {
 
     public MonthlyExpenses getExpense(YearMonth yearMonth) {
         return repository.findByYearAndMonth(yearMonth.getYear(), yearMonth.getMonthValue())
-                .map(Utils::toDto)
+                .map(ExpenseManagerHelper::toDto)
                 .orElse(null);
     }
 

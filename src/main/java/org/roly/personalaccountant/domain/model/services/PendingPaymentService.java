@@ -1,9 +1,9 @@
 package org.roly.personalaccountant.domain.model.services;
 
-import static org.roly.personalaccountant.utils.Utils.applyTemplates;
-import static org.roly.personalaccountant.utils.Utils.getPendingFromEntity;
-import static org.roly.personalaccountant.utils.Utils.requireOpen;
-import static org.roly.personalaccountant.utils.Utils.validatePaymentDateInMonth;
+import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.applyTemplates;
+import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.getPendingFromEntity;
+import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.requireOpen;
+import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.validatePaymentDateInMonth;
 
 import java.time.LocalDate;
 import java.time.YearMonth;

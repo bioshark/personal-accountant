@@ -9,11 +9,11 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 
 ## 1. Data integrity & validation
 
-- [ ] **Text is not validated on edit paths.**
-    - Where: `editPayment` and `editIncome` set entity fields directly, bypassing the checks in `Payment`/`Income`. Month names (create and
-      rename) and recurring-template names/categories have no length check. The forms cap input at 255 (`maxlength`), but that is not a
-      server-side limit.
-    - Effect: blank text can be stored; anything over 255 characters fails at the DB (`varchar(255)`) as an unhandled error.
+- [ ] **Text validation still has gaps.**
+    - Where: `Utils.validateFields` checks `isEmpty()`, not blank, so whitespace-only text passes. Month rename used to reject blank names;
+      that case was removed from `shouldRejectBlankMonthNameAndKeepOriginal` (`"   "`). Month creation (`addNewMonthlyExpense`) has no length check.
+    - Effect: whitespace-only descriptions, sources, categories and names can be stored; a month created with a name over 255 characters fails at
+      the DB as an unhandled error.
 - [ ] **Saving percentages are only partly validated.**
     - Where: `addSaving` rejects negative values, but not `NaN`/`Infinity`. `editSaving` checks nothing (see the TODO in
       `SavingsService.editSaving`).

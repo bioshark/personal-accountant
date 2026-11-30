@@ -1,9 +1,9 @@
 package org.roly.personalaccountant.domain.model.services;
 
+import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.requireOpen;
+import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.validatePaymentDateInMonth;
 import static org.roly.personalaccountant.utils.Utils.map;
-import static org.roly.personalaccountant.utils.Utils.requireOpen;
 import static org.roly.personalaccountant.utils.Utils.validateFields;
-import static org.roly.personalaccountant.utils.Utils.validatePaymentDateInMonth;
 
 import java.time.LocalDate;
 import org.roly.personalaccountant.domain.model.dto.Income;

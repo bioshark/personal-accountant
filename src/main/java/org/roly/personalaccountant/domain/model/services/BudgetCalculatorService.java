@@ -1,7 +1,7 @@
 package org.roly.personalaccountant.domain.model.services;
 
-import static org.roly.personalaccountant.utils.Utils.requireOpen;
-import static org.roly.personalaccountant.utils.Utils.toDto;
+import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.requireOpen;
+import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.toDto;
 
 import java.time.YearMonth;
 import org.roly.personalaccountant.domain.model.dto.OverallSumsTracker;
