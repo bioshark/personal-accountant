@@ -21,6 +21,7 @@ public class Utils {
         fields.entrySet().stream()
                 .filter(entry -> entry.getValue() == null
                         || entry.getValue().isEmpty()
+                        || entry.getValue().isBlank()
                         || entry.getValue().length() > MAX_LENGTH
                 ).findFirst()
                 .ifPresent(entry -> {
