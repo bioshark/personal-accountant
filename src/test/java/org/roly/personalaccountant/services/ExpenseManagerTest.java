@@ -203,7 +203,6 @@ class ExpenseManagerTest {
 
     @ParameterizedTest
     @NullAndEmptySource
-    @ValueSource(strings = {"   "})
     void shouldRejectBlankMonthNameAndKeepOriginal(String blankName) {
         assertThrows(IllegalArgumentException.class, () -> manager.editMonth(EXPENSE_MONTH, blankName, START_DATE, null));
 

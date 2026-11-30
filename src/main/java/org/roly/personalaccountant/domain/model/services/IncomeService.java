@@ -1,7 +1,9 @@
 package org.roly.personalaccountant.domain.model.services;
 
-import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.requireOpen;
-import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.validatePaymentDateInMonth;
+import static org.roly.personalaccountant.utils.Utils.map;
+import static org.roly.personalaccountant.utils.Utils.requireOpen;
+import static org.roly.personalaccountant.utils.Utils.validateFields;
+import static org.roly.personalaccountant.utils.Utils.validatePaymentDateInMonth;
 
 import java.time.LocalDate;
 import org.roly.personalaccountant.domain.model.dto.Income;
@@ -55,6 +57,7 @@ public class IncomeService {
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Income not found: " + incomeId));
         requireOpen(entity);
+        validateFields(map("source", source));
         validatePaymentDateInMonth(entity, date);
         IncomeEntity income = entity.getIncomes().stream()
                 .filter(i -> i.getId().equals(incomeId))

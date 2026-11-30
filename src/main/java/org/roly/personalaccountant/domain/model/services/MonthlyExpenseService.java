@@ -1,8 +1,10 @@
 package org.roly.personalaccountant.domain.model.services;
 
-import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.applyTemplates;
-import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.requireOpen;
-import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.toDto;
+import static org.roly.personalaccountant.utils.Utils.applyTemplates;
+import static org.roly.personalaccountant.utils.Utils.map;
+import static org.roly.personalaccountant.utils.Utils.requireOpen;
+import static org.roly.personalaccountant.utils.Utils.toDto;
+import static org.roly.personalaccountant.utils.Utils.validateFields;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -17,6 +19,7 @@ import org.roly.personalaccountant.domain.model.entity.PaymentEntity;
 import org.roly.personalaccountant.domain.model.entity.RecurringPaymentTemplate;
 import org.roly.personalaccountant.domain.repository.MonthlyExpenseRepository;
 import org.roly.personalaccountant.utils.PaymentsGenerator;
+import org.roly.personalaccountant.utils.Utils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,9 +63,7 @@ public class MonthlyExpenseService {
         MonthlyExpenseEntity entity = helper.getEntity(yearMonth)
                 .orElseThrow(() -> new IllegalArgumentException(EXPENSE_NOT_FOUND + yearMonth));
         requireOpen(entity);
-        if (newName == null || newName.isBlank()) {
-            throw new IllegalArgumentException("Month name must not be empty");
-        }
+        validateFields(map("expenseName", newName));
         if (newEndDate != null && newStartDate.isAfter(newEndDate)) {
             throw new IllegalArgumentException("Start date can't be after end date");
         }
@@ -91,7 +92,7 @@ public class MonthlyExpenseService {
 
     public MonthlyExpenses getExpense(YearMonth yearMonth) {
         return repository.findByYearAndMonth(yearMonth.getYear(), yearMonth.getMonthValue())
-                .map(ExpenseManagerHelper::toDto)
+                .map(Utils::toDto)
                 .orElse(null);
     }
 

@@ -1,5 +1,8 @@
 package org.roly.personalaccountant.domain.model.dto;
 
+import static org.roly.personalaccountant.utils.Utils.map;
+import static org.roly.personalaccountant.utils.Utils.validateFields;
+
 import java.time.LocalDate;
 
 public record Payment(
@@ -15,12 +18,7 @@ public record Payment(
         if (!Double.isFinite(amount) || amount < 0) {
             throw new IllegalArgumentException("Can't create a payment with negative amount: " + amount);
         }
-        if (description == null || description.isEmpty() || description.length() > 255) {
-            throw new IllegalArgumentException("Payment description should be specified in less than 255 characters");
-        }
-        if (category == null || category.isEmpty() || category.length() > 255) {
-            throw new IllegalArgumentException("Payment category should be specified in less than 255 characters");
-        }
+        validateFields(map("description", description, "category", category));
     }
 
     public enum PaymentType {
