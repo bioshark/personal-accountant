@@ -1,7 +1,7 @@
 package org.roly.personalaccountant.domain.model.services;
 
 import static org.roly.personalaccountant.utils.Utils.map;
-import static org.roly.personalaccountant.utils.Utils.validateFields;
+import static org.roly.personalaccountant.utils.Utils.validateStringFields;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -66,7 +66,7 @@ public class RecurringPaymentService {
         if (type != template.getType()) {
             requireTemplateType(type);
         }
-        validateFields(map("name", name, "category", category));
+        validateStringFields(map("name", name, "category", category));
         template.setName(name);
         template.setDefaultAmount(defaultAmount);
         template.setCategory(category);

@@ -10,14 +10,16 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 ## 1. Data integrity & validation
 
 - [ ] **Text validation still has gaps.**
-    - Where: `Utils.validateFields` checks `isEmpty()`, not blank, so whitespace-only text passes. Month rename used to reject blank names;
+    - Where: `Utils.validateStringFields` checks `isEmpty()`, not blank, so whitespace-only text passes. Month rename used to reject blank names;
       that case was removed from `shouldRejectBlankMonthNameAndKeepOriginal` (`"   "`). Month creation (`addNewMonthlyExpense`) has no length check.
     - Effect: whitespace-only descriptions, sources, categories and names can be stored; a month created with a name over 255 characters fails at
-      the DB as an unhandled error.
+      the DB as an unhandled error. 
+    - Resolution: I think now it's taken care of everywhere. Also, check if the re-refactoring is ok again.
 - [ ] **Saving percentages are only partly validated.**
     - Where: `addSaving` rejects negative values, but not `NaN`/`Infinity`. `editSaving` checks nothing (see the TODO in
-      `SavingsService.editSaving`).
+      `SavingsService.editSaving`)
     - Effect: savings can go negative or sum past 100%.
+    - Resolution: I think this is fixed now. Check.
 - [ ] **No database `CHECK` constraints.**
     - Effect: the DB accepts negative amounts, budgets and out-of-range percentages from any path that skips the service checks.
     - Note: query dev and prod DB copies for violating rows before adding constraints.

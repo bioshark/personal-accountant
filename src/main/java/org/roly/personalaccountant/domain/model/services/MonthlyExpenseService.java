@@ -4,7 +4,7 @@ import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHe
 import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.requireOpen;
 import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.toDto;
 import static org.roly.personalaccountant.utils.Utils.map;
-import static org.roly.personalaccountant.utils.Utils.validateFields;
+import static org.roly.personalaccountant.utils.Utils.validateStringFields;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -62,7 +62,7 @@ public class MonthlyExpenseService {
         MonthlyExpenseEntity entity = helper.getEntity(yearMonth)
                 .orElseThrow(() -> new IllegalArgumentException(EXPENSE_NOT_FOUND + yearMonth));
         requireOpen(entity);
-        validateFields(map("expenseName", newName));
+        validateStringFields(map("expenseName", newName));
         if (newEndDate != null && newStartDate.isAfter(newEndDate)) {
             throw new IllegalArgumentException("Start date can't be after end date");
         }

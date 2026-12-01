@@ -1,7 +1,8 @@
 package org.roly.personalaccountant.domain.model.dto;
 
 import static org.roly.personalaccountant.utils.Utils.map;
-import static org.roly.personalaccountant.utils.Utils.validateFields;
+import static org.roly.personalaccountant.utils.Utils.validateNumberFields;
+import static org.roly.personalaccountant.utils.Utils.validateStringFields;
 
 import java.time.LocalDate;
 
@@ -13,9 +14,10 @@ public record Income(
 ) implements BaseTransaction {
 
     public Income {
+        validateNumberFields("value", value);
         if (!Double.isFinite(value) || value < 0) {
             throw new IllegalArgumentException("Can't create an income with negative amount: " + value);
         }
-        validateFields(map("source", source));
+        validateStringFields(map("source", source));
     }
 }

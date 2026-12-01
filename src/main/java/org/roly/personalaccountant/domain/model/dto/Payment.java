@@ -1,7 +1,8 @@
 package org.roly.personalaccountant.domain.model.dto;
 
 import static org.roly.personalaccountant.utils.Utils.map;
-import static org.roly.personalaccountant.utils.Utils.validateFields;
+import static org.roly.personalaccountant.utils.Utils.validateNumberFields;
+import static org.roly.personalaccountant.utils.Utils.validateStringFields;
 
 import java.time.LocalDate;
 
@@ -15,10 +16,8 @@ public record Payment(
 ) implements BaseTransaction {
 
     public Payment {
-        if (!Double.isFinite(amount) || amount < 0) {
-            throw new IllegalArgumentException("Can't create a payment with negative amount: " + amount);
-        }
-        validateFields(map("description", description, "category", category));
+        validateNumberFields("amount", amount);
+        validateStringFields(map("description", description, "category", category));
     }
 
     public enum PaymentType {

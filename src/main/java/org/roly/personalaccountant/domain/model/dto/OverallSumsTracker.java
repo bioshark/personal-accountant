@@ -137,10 +137,26 @@ public class OverallSumsTracker implements Listener<BaseTransaction> {
         if (saving.getPercentage() > unallocatedPercentage) {
             throw new IllegalArgumentException("Saving percentage is higher than unallocated percentage");
         }
-        if (saving.getPercentage() < 0) {
-            throw new IllegalArgumentException("Saving percentage can not be negative");
-        }
         this.savings.add(saving);
+        adjustUnallocated();
+        adjustSavings(cashLeft);
+    }
+
+    public void editSavings(long savingId, String newName, double percentage) {
+        if (percentage > unallocatedPercentage) {
+            throw new IllegalArgumentException("Saving percentage is higher than unallocated percentage");
+        }
+        double allPercentagesWithoutTheChangedOne = this.savings.stream()
+                .filter(s -> !s.equals(this.defaultSaving))
+                .filter(s ->  s.getId() != savingId)
+                .mapToDouble(Saving::getPercentage)
+                .sum();
+        if (allPercentagesWithoutTheChangedOne + percentage > unallocatedPercentage) {
+            throw new IllegalArgumentException("Saving percentage is higher than 100%");
+        }
+        Saving newSaving = getSaving(savingId);
+        newSaving.setName(newName);
+        newSaving.setPercentage(percentage);
         adjustUnallocated();
         adjustSavings(cashLeft);
     }
@@ -174,5 +190,14 @@ public class OverallSumsTracker implements Listener<BaseTransaction> {
         return dailyPayments.values().stream()
                 .mapToDouble(DailyStatistics::getDailyDifference)
                 .sum();
+    }
+
+    private Saving getSaving(long savingId) {
+        return this.savings.stream()
+                .filter(s -> !s.equals(this.defaultSaving))
+                .filter(s -> s.getId() == savingId)
+                .findFirst()
+                .orElse(null);
+
     }
 }

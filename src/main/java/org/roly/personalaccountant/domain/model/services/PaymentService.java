@@ -4,7 +4,7 @@ import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHe
 import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.requireOpen;
 import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.validatePaymentDateInMonth;
 import static org.roly.personalaccountant.utils.Utils.map;
-import static org.roly.personalaccountant.utils.Utils.validateFields;
+import static org.roly.personalaccountant.utils.Utils.validateStringFields;
 
 import java.time.LocalDate;
 import org.roly.personalaccountant.domain.model.dto.Payment;
@@ -67,7 +67,7 @@ public class PaymentService {
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(PAYMENT_NOT_FOUND + paymentId));
         requireOpen(entity);
-        validateFields(map("description", description, "category", category));
+        validateStringFields(map("description", description, "category", category));
         validatePaymentDateInMonth(entity, date);
         PaymentEntity payment = entity.getPayments().stream()
                 .filter(p -> p.getId().equals(paymentId))

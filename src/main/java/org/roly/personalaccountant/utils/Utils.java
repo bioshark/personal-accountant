@@ -17,7 +17,7 @@ public class Utils {
         return input.substring(0, 1).toUpperCase() + input.substring(1).toLowerCase();
     }
 
-    public static void validateFields(Map<String, String> fields) {
+    public static void validateStringFields(Map<String, String> fields) {
         fields.entrySet().stream()
                 .filter(entry -> entry.getValue() == null
                         || entry.getValue().isEmpty()
@@ -38,6 +38,12 @@ public class Utils {
         }
 
         return map;
+    }
+
+    public static void validateNumberFields(String field, double value) {
+        if (!Double.isFinite(value) || value < 0) {
+            throw new IllegalArgumentException("Can't add a negative or non existent number: " + value + " to the field " + field);
+        }
     }
 
 }

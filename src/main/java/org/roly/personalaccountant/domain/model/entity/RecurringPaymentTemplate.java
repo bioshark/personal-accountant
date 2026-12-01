@@ -1,7 +1,7 @@
 package org.roly.personalaccountant.domain.model.entity;
 
 import static org.roly.personalaccountant.utils.Utils.map;
-import static org.roly.personalaccountant.utils.Utils.validateFields;
+import static org.roly.personalaccountant.utils.Utils.validateStringFields;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -30,7 +30,7 @@ public class RecurringPaymentTemplate {
     }
 
     public RecurringPaymentTemplate(String name, double defaultAmount, String category, PaymentType type) {
-        validateFields(map("name", name, "category", category));
+        validateStringFields(map("name", name, "category", category));
         this.name = name;
         this.defaultAmount = validateAmount(defaultAmount);
         this.category = category;

@@ -3,7 +3,8 @@ package org.roly.personalaccountant.domain.model.services;
 import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.requireOpen;
 import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.toDto;
 import static org.roly.personalaccountant.utils.Utils.map;
-import static org.roly.personalaccountant.utils.Utils.validateFields;
+import static org.roly.personalaccountant.utils.Utils.validateNumberFields;
+import static org.roly.personalaccountant.utils.Utils.validateStringFields;
 
 import java.time.YearMonth;
 import org.roly.personalaccountant.domain.model.dto.MonthlyExpenses;
@@ -29,10 +30,11 @@ public class SavingsService {
     }
 
     public MonthlyExpenseEntity addSaving(YearMonth yearMonth, String name, double percentage) {
+        validateNumberFields("percentage", percentage);
+        validateStringFields(map("name", name));
         MonthlyExpenseEntity entity = helper.getEntity(yearMonth)
                 .orElseThrow(() -> new IllegalArgumentException(EXPENSE_NOT_FOUND + yearMonth));
         requireOpen(entity);
-        validateFields(map("name", name));
         MonthlyExpenses dto = toDto(entity);
         dto.getStatistics().addSaving(new Saving(null, name, percentage));
         entity.addSaving(new SavingEntity(name, percentage));
@@ -50,17 +52,17 @@ public class SavingsService {
     }
 
     public MonthlyExpenseEntity editSaving(Long savingId, String name, double percentage) {
+        validateNumberFields("percentage", percentage);
+        validateStringFields(map("name", name));
         MonthlyExpenseEntity entity = repository.findSavingById(savingId)
                 .orElseThrow(() -> new IllegalArgumentException("Saving not found: " + savingId));
         requireOpen(entity);
-        validateFields(map("name", name));
         SavingEntity saving = entity.getSavings().stream()
                 .filter(s -> s.getId().equals(savingId))
                 .findFirst().orElseThrow();
+        MonthlyExpenses dto = toDto(entity);
+        dto.getStatistics().editSavings(savingId, name, percentage);
         saving.setName(name);
-        // TODO
-        //  even though the percentages are recalculated, more precisely adjustUnallocated(), on the page reloade/redirection,
-        //  we should stop introducing a wrong percentage here, before reload. for example negative value.
         saving.setPercentage(percentage);
         return repository.save(entity);
     }
