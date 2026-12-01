@@ -1,5 +1,7 @@
 package org.roly.personalaccountant.domain.model.entity;
 
+import jakarta.persistence.CheckConstraint;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -24,6 +26,14 @@ public class PaymentEntity {
     @Enumerated(EnumType.STRING)
     private PaymentType type;
 
+    @Column(
+            name = "amount",
+            nullable = false,
+            check = @CheckConstraint(
+                    name = "chk_payment_value_positive",
+                    constraint = "amount > 0"
+            )
+    )
     private Double amount;
     private LocalDate date;
 

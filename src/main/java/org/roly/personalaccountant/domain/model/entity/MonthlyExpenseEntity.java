@@ -1,6 +1,7 @@
 package org.roly.personalaccountant.domain.model.entity;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
@@ -37,10 +38,34 @@ public class MonthlyExpenseEntity {
     private LocalDate endDate;
     private String expenseName;
     @ColumnDefault("0")
+    @Column(
+            name = "fixedBudget",
+            nullable = false,
+            check = @CheckConstraint(
+                    name = "chk_fixedBudget_positive",
+                    constraint = "fixedBudget > 0"
+            )
+    )
     private double fixedBudget;
     @ColumnDefault("0")
+    @Column(
+            name = "leisureBudget",
+            nullable = false,
+            check = @CheckConstraint(
+                    name = "chk_leisureBudget_positive",
+                    constraint = "leisureBudget > 0"
+            )
+    )
     private double leisureBudget;
     @ColumnDefault("0")
+    @Column(
+            name = "savingBudget",
+            nullable = false,
+            check = @CheckConstraint(
+                    name = "chk_savingBudget_positive",
+                    constraint = "savingBudget > 0"
+            )
+    )
     private double savingBudget;
     @ColumnDefault("false")
     private boolean monthDone;

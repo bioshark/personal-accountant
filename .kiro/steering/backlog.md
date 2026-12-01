@@ -23,6 +23,7 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 - [ ] **No database `CHECK` constraints.**
     - Effect: the DB accepts negative amounts, budgets and out-of-range percentages from any path that skips the service checks.
     - Note: query dev and prod DB copies for violating rows before adding constraints.
+    - Resolution: I think this is fixed now. Check.
 - [ ] **Duplicate recurring-template pulls (decision needed).**
     - Where: `pullTemplatesIntoMonth` adds a pending payment and raises the budget for every selected template, without checking what the
       month already has.

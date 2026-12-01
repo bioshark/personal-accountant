@@ -1,5 +1,7 @@
 package org.roly.personalaccountant.domain.model.entity;
 
+import jakarta.persistence.CheckConstraint;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -18,7 +20,14 @@ public class IncomeEntity {
     private String source;
     private LocalDate date;
 
-    @jakarta.persistence.Column(name = "income_value")
+    @Column(
+            name = "income_value",
+            nullable = false,
+            check = @CheckConstraint(
+                    name = "chk_income_value_positive",
+                    constraint = "income_value > 0"
+            )
+    )
     private double value;
 
     @ManyToOne

@@ -3,6 +3,8 @@ package org.roly.personalaccountant.domain.model.entity;
 import static org.roly.personalaccountant.utils.Utils.map;
 import static org.roly.personalaccountant.utils.Utils.validateStringFields;
 
+import jakarta.persistence.CheckConstraint;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -19,6 +21,15 @@ public class RecurringPaymentTemplate {
     private Long id;
 
     private String name;
+
+    @Column(
+            name = "defaultAmount",
+            nullable = false,
+            check = @CheckConstraint(
+                    name = "chk_recurring_defaultAmount_positive",
+                    constraint = "defaultAmount > 0"
+            )
+    )
     private double defaultAmount;
 
     private String category;
