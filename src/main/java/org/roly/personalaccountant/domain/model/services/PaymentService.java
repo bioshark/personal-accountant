@@ -52,9 +52,7 @@ public class PaymentService {
     }
 
     public MonthlyExpenseEntity removePaymentById(Long paymentId) {
-        MonthlyExpenseEntity entity = repository.findAll().stream()
-                .filter(e -> e.getPayments().stream().anyMatch(i -> i.getId().equals(paymentId)))
-                .findFirst()
+        MonthlyExpenseEntity entity = repository.findPaymentById(paymentId)
                 .orElseThrow(() -> new IllegalArgumentException(PAYMENT_NOT_FOUND + paymentId));
         requireOpen(entity);
         entity.getPayments().removeIf(i -> i.getId().equals(paymentId));
