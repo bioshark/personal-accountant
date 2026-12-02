@@ -23,11 +23,13 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
       month already has.
     - Effect: pulling "Rent" twice gives two pending Rent entries and doubles the fixed budget.
     - Decide: skip, reject, or allow duplicates.
+    - Resolution: this should be allowed since the user can skip the payment, lowering his budget again.
 - [ ] **Manual budget overwrite vs. pending templates (decision needed).**
     - Where: `adjustBudget` overwrites the budget; pulling a template adds to it; skipping a pending payment (`removePendingPayment`)
       subtracts from it.
     - Effect: after a manual overwrite, skipping subtracts from a number it was never part of, so the budget can end up too low or negative.
     - Decide: computed budget (manual base + template amounts), or stored budget with the subtraction clamped at 0.
+    - Resolution: this is not a problem, since the user can always re-adjust his budget and it can also not end up with a negative budget since we have checks for that.
 - [ ] **Money is `double`.**
     - Where: every amount, value and budget in entities, DTOs, `OverallSumsTracker`, `DailyStatistics`, controllers; columns are `float(53)`.
     - Effect: rounding errors accumulate in sums (`0.1 + 0.2 != 0.3`); the projection and split compare totals.
@@ -66,6 +68,7 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
     - Where: `editPayment`, `removeIncomeById`, `editIncome`, `removeSavingById`, `ExpenseManagerHelper.getEntityById`
       (pending payments). `editSaving` and `removePaymentById` already use targeted queries.
     - Effect: each of these loads the whole database to change one row.
+    - Resolution: all are done, check and add tests if needed.
 - [ ] **All child collections are `FetchType.EAGER`.**
     - Where: the five collections of `MonthlyExpenseEntity`.
     - Effect: every month load pulls everything; grows with years of data.

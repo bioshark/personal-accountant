@@ -32,7 +32,7 @@ public interface MonthlyExpenseRepository extends JpaRepository<MonthlyExpenseEn
             join SavingEntity e on e.monthlyExpense.id = m.id
             where e.id = :id
             """)
-    Optional<MonthlyExpenseEntity> findSavingById(@Param("id") Long id);
+    Optional<MonthlyExpenseEntity> findExpenseBySavingId(@Param("id") Long id);
 
     @Query("""
             select m
@@ -40,6 +40,21 @@ public interface MonthlyExpenseRepository extends JpaRepository<MonthlyExpenseEn
             join PaymentEntity e on e.monthlyExpense.id = m.id
             where e.id = :id
             """)
-    Optional<MonthlyExpenseEntity> findPaymentById(@Param("id") Long id);
+    Optional<MonthlyExpenseEntity> findExpenseByPaymentId(@Param("id") Long id);
 
+    @Query("""
+            select m
+            from  MonthlyExpenseEntity m
+            join IncomeEntity e on e.monthlyExpense.id = m.id
+            where e.id = :id
+            """)
+    Optional<MonthlyExpenseEntity> findExpenseByIncomeId(@Param("id") Long id);
+
+    @Query("""
+            select m
+            from  MonthlyExpenseEntity m
+            join PendingPaymentEntity e on e.monthlyExpense.id = m.id
+            where e.id = :id
+            """)
+    Optional<MonthlyExpenseEntity> findExpenseByPendingId(@Param("id") Long id);
 }

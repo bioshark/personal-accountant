@@ -42,9 +42,7 @@ public class SavingsService {
     }
 
     public MonthlyExpenseEntity removeSavingById(Long savingId) {
-        MonthlyExpenseEntity entity = repository.findAll().stream()
-                .filter(e -> e.getSavings().stream().anyMatch(s -> s.getId().equals(savingId)))
-                .findFirst()
+        MonthlyExpenseEntity entity = repository.findExpenseBySavingId(savingId)
                 .orElseThrow(() -> new IllegalArgumentException("Saving not found: " + savingId));
         requireOpen(entity);
         entity.getSavings().removeIf(s -> s.getId().equals(savingId));
@@ -54,7 +52,7 @@ public class SavingsService {
     public MonthlyExpenseEntity editSaving(Long savingId, String name, double percentage) {
         validateNumberFields("percentage", percentage);
         validateStringFields(map("name", name));
-        MonthlyExpenseEntity entity = repository.findSavingById(savingId)
+        MonthlyExpenseEntity entity = repository.findExpenseBySavingId(savingId)
                 .orElseThrow(() -> new IllegalArgumentException("Saving not found: " + savingId));
         requireOpen(entity);
         SavingEntity saving = entity.getSavings().stream()

@@ -16,6 +16,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class IncomeService {
 
+    private static final String INCOME_NOT_FOUND = "Income not found: ";
+
     private final MonthlyExpenseRepository repository;
     private final ExpenseManagerHelper helper;
 
@@ -42,20 +44,16 @@ public class IncomeService {
     }
 
     public MonthlyExpenseEntity removeIncomeById(Long incomeId) {
-        MonthlyExpenseEntity entity = repository.findAll().stream()
-                .filter(e -> e.getIncomes().stream().anyMatch(i -> i.getId().equals(incomeId)))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Income not found: " + incomeId));
+        MonthlyExpenseEntity entity = repository.findExpenseByIncomeId(incomeId)
+                .orElseThrow(() -> new IllegalArgumentException(INCOME_NOT_FOUND + incomeId));
         requireOpen(entity);
         entity.getIncomes().removeIf(i -> i.getId().equals(incomeId));
         return repository.save(entity);
     }
 
     public MonthlyExpenseEntity editIncome(Long incomeId, String source, LocalDate date, double value) {
-        MonthlyExpenseEntity entity = repository.findAll().stream()
-                .filter(e -> e.getIncomes().stream().anyMatch(i -> i.getId().equals(incomeId)))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Income not found: " + incomeId));
+        MonthlyExpenseEntity entity = repository.findExpenseByIncomeId(incomeId)
+                .orElseThrow(() -> new IllegalArgumentException(INCOME_NOT_FOUND + incomeId));
         requireOpen(entity);
         validateStringFields(map("source", source));
         validatePaymentDateInMonth(entity, date);

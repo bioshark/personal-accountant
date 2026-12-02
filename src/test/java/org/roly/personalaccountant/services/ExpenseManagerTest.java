@@ -291,7 +291,7 @@ class ExpenseManagerTest {
 
     @Test
     void shouldRemoveStoredPaymentMatchingAllFields() {
-        Payment payment = new Payment(null, FOOD, FOOD, FIXED, 11.3d, PAYMENT_DATE);
+        Payment payment = new Payment(11L, FOOD, FOOD, FIXED, 11.3d, PAYMENT_DATE);
         manager.addPayment(payment);
 
         manager.removePayment(payment);

@@ -42,9 +42,7 @@ class ExpenseManagerHelper {
     }
 
     MonthlyExpenseEntity getEntityById(Long pendingId) {
-        return repository.findAll().stream()
-                .filter(e -> e.getPendingPayments().stream().anyMatch(p -> p.getId().equals(pendingId)))
-                .findFirst()
+        return repository.findExpenseByPendingId(pendingId)
                 .orElseThrow(() -> new IllegalArgumentException(PENDING_PAYMENT_NOT_FOUND + pendingId));
     }
 
