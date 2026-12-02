@@ -12,11 +12,12 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 - [ ] **Month creation doesn't check the name length.**
     - Where: `addNewMonthlyExpense` / the `MonthlyExpenses` constructor accept any custom name; only `editMonth` validates it.
     - Effect: a month created with a name over 255 characters fails at the DB as an unhandled error.
+    - Resolution: done, check and write tests
 - [ ] **Editing a saving rejects valid percentages.**
     - Where: `OverallSumsTracker.editSavings` compares the new percentage, and the sum of the other shares plus the new one, against
       `unallocatedPercentage`. That value is what's left after all shares, including the one being edited, not 100.
     - Effect: a saving can't be changed to any value above the current unallocated share. With one saving at 60%, lowering it to 50% fails.
-
+    - - Resolution: done, check and write tests
 - [ ] **Duplicate recurring-template pulls (decision needed).**
     - Where: `pullTemplatesIntoMonth` adds a pending payment and raises the budget for every selected template, without checking what the
       month already has.

@@ -14,7 +14,7 @@ class MonthlyExpensesTest {
 
     @Test
     void shouldRejectPaymentOutsideMonthWithClearError() {
-        MonthlyExpenses month = new MonthlyExpenses(null, START_DATE, END_DATE);
+        MonthlyExpenses month = new MonthlyExpenses("Test name", START_DATE, END_DATE);
         Payment outside = new Payment(null, "food", "food", FIXED, 10.0d, END_DATE.plusDays(1));
 
         assertThatThrownBy(() -> month.addPayment(outside))

@@ -52,13 +52,13 @@ class ExpenseManagerTest {
     private static final RecurringPaymentTemplate RENT = new RecurringPaymentTemplate("Rent", 900, "House", FIXED);
     private static final RecurringPaymentTemplate ETF = new RecurringPaymentTemplate("ETF", 200, "Etf", SAVING);
     private static final RecurringPaymentTemplate LUNCH = new RecurringPaymentTemplate("Lunch", 10, FOOD, DAILY);
-
+    
     @Autowired
     private ExpenseManager manager;
 
     @BeforeEach
     void setUp() {
-        manager.addNewMonthlyExpense(null, START_DATE, null, List.of());
+        manager.addNewMonthlyExpense(EXPENSE_MONTH_NAME, START_DATE, null, List.of());
     }
 
     @AfterEach
@@ -314,14 +314,14 @@ class ExpenseManagerTest {
         LocalDate overlappingStart = END_DATE.minusDays(5);
         LocalDate overlappingEnd = END_DATE.plusDays(25);
 
-        assertThatThrownBy(() -> manager.addNewMonthlyExpense(null, overlappingStart, overlappingEnd, List.of()))
+        assertThatThrownBy(() -> manager.addNewMonthlyExpense(EXPENSE_MONTH_NAME, overlappingStart, overlappingEnd, List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(manager.getExpenses()).containsOnlyKeys(EXPENSE_MONTH);
     }
 
     @Test
     void shouldRejectEditingMonthIntoNeighbouringMonth() {
-        manager.addNewMonthlyExpense(null, NEXT_START_DATE, null, List.of());
+        manager.addNewMonthlyExpense(EXPENSE_MONTH_NAME, NEXT_START_DATE, null, List.of());
         LocalDate overlappingEnd = NEXT_START_DATE.plusDays(5);
 
         assertThatThrownBy(() -> manager.editMonth(EXPENSE_MONTH, EXPENSE_MONTH_NAME, START_DATE, overlappingEnd))
@@ -331,7 +331,7 @@ class ExpenseManagerTest {
 
     @Test
     void shouldAllowEditingMonthWithinItsOwnRange() {
-        manager.addNewMonthlyExpense(null, NEXT_START_DATE, null, List.of());
+        manager.addNewMonthlyExpense(EXPENSE_MONTH_NAME, NEXT_START_DATE, null, List.of());
 
         manager.editMonth(EXPENSE_MONTH, EXPENSE_MONTH_NAME, START_DATE.plusDays(1), END_DATE);
 
@@ -390,14 +390,14 @@ class ExpenseManagerTest {
         manager.addSaving(EXPENSE_MONTH, "Emergency", 10);
         Long savingId = savingIdNamed("Emergency");
 
-        manager.editSaving(savingId, "Holiday", 20);
+        manager.editSaving(savingId, "Holiday", 5);
 
         assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getSavings())
                 .filteredOn(s -> s.getId() != null && s.getId().equals(savingId))
                 .singleElement()
                 .satisfies(s -> {
                     assertThat(s.getName()).isEqualTo("Holiday");
-                    assertThat(s.getPercentage()).isEqualTo(20.0);
+                    assertThat(s.getPercentage()).isEqualTo(5.0);
                 });
     }
 
@@ -548,7 +548,7 @@ class ExpenseManagerTest {
 
     @Test
     void shouldCreateMonthWithTemplatesAsPendingPaymentsAndBudgets() {
-        manager.addNewMonthlyExpense(null, NEXT_START_DATE, null, List.of(RENT, ETF));
+        manager.addNewMonthlyExpense(EXPENSE_MONTH_NAME, NEXT_START_DATE, null, List.of(RENT, ETF));
 
         assertThat(manager.getPendingPayments(NEXT_MONTH)).extracting(PendingPaymentEntity::getName).containsExactlyInAnyOrder("Rent", "ETF");
         assertThat(manager.getFixedBudget(NEXT_MONTH)).isEqualTo(900.0d);
@@ -559,7 +559,7 @@ class ExpenseManagerTest {
     void shouldNotCreateMonthWhenDailyTemplateIsSelected() {
         List<RecurringPaymentTemplate> templates = List.of(RENT, LUNCH);
 
-        assertThatThrownBy(() -> manager.addNewMonthlyExpense(null, NEXT_START_DATE, null, templates))
+        assertThatThrownBy(() -> manager.addNewMonthlyExpense(EXPENSE_MONTH_NAME, NEXT_START_DATE, null, templates))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Lunch");
         assertThat(manager.getExpenses()).containsOnlyKeys(EXPENSE_MONTH);

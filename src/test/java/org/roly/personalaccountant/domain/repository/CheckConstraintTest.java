@@ -26,6 +26,7 @@ class CheckConstraintTest {
     private static final LocalDate START_DATE = LocalDate.of(2025, 5, 27);
     private static final LocalDate DATE = LocalDate.of(2025, 6, 10);
     private static final YearMonth MONTH = YearMonth.of(2025, 6);
+    private static final String TEST_NAME = "Test name";
 
     @Autowired
     private ExpenseManager manager;
@@ -42,7 +43,7 @@ class CheckConstraintTest {
     @BeforeEach
     void setUp() {
         RecurringPaymentTemplate rent = recurringPaymentService.addTemplate("Rent", 900, "House", FIXED);
-        manager.addNewMonthlyExpense(null, START_DATE, null, List.of(rent));
+        manager.addNewMonthlyExpense(TEST_NAME, START_DATE, null, List.of(rent));
         manager.addPayment(new Payment(null, "Lunch", "Food", FIXED, 10.0, DATE));
         manager.addIncome(new Income(null, "Wage", DATE, 3000.0));
         manager.addSaving(MONTH, "Emergency", 10);

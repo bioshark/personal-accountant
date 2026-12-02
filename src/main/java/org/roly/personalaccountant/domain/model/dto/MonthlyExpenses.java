@@ -1,6 +1,8 @@
 package org.roly.personalaccountant.domain.model.dto;
 
 import static org.roly.personalaccountant.utils.Utils.initCap;
+import static org.roly.personalaccountant.utils.Utils.map;
+import static org.roly.personalaccountant.utils.Utils.validateStringFields;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -30,6 +32,7 @@ public class MonthlyExpenses {
         if (endDate != null && startDate.isAfter(endDate)) {
             throw new IllegalArgumentException("Start date can't be after end date");
         }
+        validateStringFields(map("expenseName", expenseName));
         this.startDate = startDate;
         this.incomes = new ReactiveList<>();
         this.payments = PaymentsGenerator.initializeEmptyMonth(startDate, endDate);

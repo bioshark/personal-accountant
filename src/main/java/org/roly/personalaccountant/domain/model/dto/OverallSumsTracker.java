@@ -17,10 +17,11 @@ import org.slf4j.LoggerFactory;
 public class OverallSumsTracker implements Listener<BaseTransaction> {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(OverallSumsTracker.class);
+    private static final long MAX_PERCENTAGE = 100L;
 
     private final Map<LocalDate, DailyStatistics> dailyPayments = new HashMap<>();
     private final List<Saving> savings = new ArrayList<>();
-    private double unallocatedPercentage = 100L;
+    private double unallocatedPercentage = MAX_PERCENTAGE;
     private final Saving defaultSaving = new Saving(null, "Unallocated", unallocatedPercentage);
     private final Percentages percentages = new Percentages();
     private double cashTotal;
@@ -151,7 +152,7 @@ public class OverallSumsTracker implements Listener<BaseTransaction> {
                 .filter(s ->  s.getId() != savingId)
                 .mapToDouble(Saving::getPercentage)
                 .sum();
-        if (allPercentagesWithoutTheChangedOne + percentage > unallocatedPercentage) {
+        if (allPercentagesWithoutTheChangedOne + percentage > MAX_PERCENTAGE) {
             throw new IllegalArgumentException("Saving percentage is higher than 100%");
         }
         Saving newSaving = getSaving(savingId);
