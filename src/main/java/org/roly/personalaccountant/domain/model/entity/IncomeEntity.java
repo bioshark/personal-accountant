@@ -24,8 +24,8 @@ public class IncomeEntity {
             name = "income_value",
             nullable = false,
             check = @CheckConstraint(
-                    name = "chk_income_value_positive",
-                    constraint = "income_value > 0"
+                    name = "chk_income_value_non_negative",
+                    constraint = "income_value >= 0"
             )
     )
     private double value;

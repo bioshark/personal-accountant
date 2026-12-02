@@ -24,8 +24,8 @@ public class PendingPaymentEntity {
             name = "amount",
             nullable = false,
             check = @CheckConstraint(
-                    name = "chk_pending_amount_positive",
-                    constraint = "amount > 0"
+                    name = "chk_pending_amount_non_negative",
+                    constraint = "amount >= 0"
             )
     )
     private double amount;

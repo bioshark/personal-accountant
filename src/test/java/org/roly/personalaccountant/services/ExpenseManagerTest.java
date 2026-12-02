@@ -26,6 +26,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.roly.personalaccountant.domain.model.dto.DailyStatistics;
 import org.roly.personalaccountant.domain.model.dto.Income;
 import org.roly.personalaccountant.domain.model.dto.Payment;
+import org.roly.personalaccountant.domain.model.dto.Saving;
 import org.roly.personalaccountant.domain.model.entity.MonthlyExpenseEntity;
 import org.roly.personalaccountant.domain.model.entity.PendingPaymentEntity;
 import org.roly.personalaccountant.domain.model.entity.RecurringPaymentTemplate;
@@ -405,6 +406,136 @@ class ExpenseManagerTest {
         assertThatThrownBy(() -> manager.editSaving(999_999L, "Holiday", 20))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Saving not found");
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "   ")
+    void shouldRejectEditingPaymentToBlankDescriptionAndKeepStoredPayment(String description) {
+        Long paymentId = storedPaymentId();
+
+        assertThatThrownBy(() -> manager.editPayment(paymentId, description, PAYMENT_DATE, 11.3d, FIXED, FOOD))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(storedPayment().description()).isEqualTo(FOOD);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "   ")
+    void shouldRejectEditingPaymentToBlankCategoryAndKeepStoredPayment(String category) {
+        Long paymentId = storedPaymentId();
+
+        assertThatThrownBy(() -> manager.editPayment(paymentId, FOOD, PAYMENT_DATE, 11.3d, FIXED, category))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(storedPayment().category()).isEqualTo(FOOD);
+    }
+
+    @Test
+    void shouldRejectEditingPaymentDescriptionLongerThan255Characters() {
+        Long paymentId = storedPaymentId();
+        String description = "a".repeat(256);
+
+        assertThatThrownBy(() -> manager.editPayment(paymentId, description, PAYMENT_DATE, 11.3d, FIXED, FOOD))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(storedPayment().description()).isEqualTo(FOOD);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "   ")
+    void shouldRejectEditingIncomeToBlankSourceAndKeepStoredIncome(String source) {
+        Long incomeId = manager.addIncome(WAGE_INCOME).getIncomes().getFirst().getId();
+
+        assertThatThrownBy(() -> manager.editIncome(incomeId, source, WAGE_INCOME.date(), WAGE_INCOME.value()))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(manager.getExpense(EXPENSE_MONTH).getIncomes())
+                .extracting(income -> ((Income) income).source())
+                .containsExactly(WAGE_INCOME.source());
+    }
+
+    @Test
+    void shouldRejectRenamingMonthToMoreThan255CharactersAndKeepOriginal() {
+        String longName = "a".repeat(256);
+
+        assertThatThrownBy(() -> manager.editMonth(EXPENSE_MONTH, longName, START_DATE, null)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(manager.getExpense(EXPENSE_MONTH).getExpenseName()).isEqualTo(EXPENSE_MONTH_NAME);
+    }
+
+    @Test
+    void shouldRemovePaymentById() {
+        Long paymentId = storedPaymentId();
+
+        manager.removePaymentById(paymentId);
+
+        assertThat(manager.getExpense(EXPENSE_MONTH).getPayments().get(PAYMENT_DATE)).isEmpty();
+    }
+
+    @Test
+    void shouldRejectRemovingUnknownPaymentById() {
+        assertThatThrownBy(() -> manager.removePaymentById(999_999L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Payment not found");
+    }
+
+    @ParameterizedTest
+    @ValueSource(doubles = {-1.0, Double.NaN, Double.POSITIVE_INFINITY})
+    void shouldRejectAddingSavingWithInvalidPercentage(double percentage) {
+        assertThatThrownBy(() -> manager.addSaving(EXPENSE_MONTH, "Emergency", percentage)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getSavings()).extracting(Saving::getName).containsExactly("Unallocated");
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "   ")
+    void shouldRejectAddingSavingWithBlankName(String name) {
+        assertThatThrownBy(() -> manager.addSaving(EXPENSE_MONTH, name, 10)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(doubles = {-1.0, Double.NaN, Double.POSITIVE_INFINITY})
+    void shouldRejectEditingSavingToInvalidPercentageAndKeepPrevious(double percentage) {
+        manager.addSaving(EXPENSE_MONTH, "Emergency", 10);
+        Long savingId = savingIdNamed("Emergency");
+
+        assertThatThrownBy(() -> manager.editSaving(savingId, "Emergency", percentage)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(savingNamed("Emergency").getPercentage()).isEqualTo(10.0);
+    }
+
+    @Test
+    void shouldRejectEditingSavingSoSharesExceed100Percent() {
+        manager.addSaving(EXPENSE_MONTH, "Emergency", 60);
+        manager.addSaving(EXPENSE_MONTH, "Holiday", 30);
+        Long holidayId = savingIdNamed("Holiday");
+
+        assertThatThrownBy(() -> manager.editSaving(holidayId, "Holiday", 50)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(savingNamed("Holiday").getPercentage()).isEqualTo(30.0);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "   ")
+    void shouldRejectEditingSavingToBlankNameAndKeepPrevious(String name) {
+        manager.addSaving(EXPENSE_MONTH, "Emergency", 10);
+        Long savingId = savingIdNamed("Emergency");
+
+        assertThatThrownBy(() -> manager.editSaving(savingId, name, 10)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(savingNamed("Emergency").getPercentage()).isEqualTo(10.0);
+    }
+
+    private Long storedPaymentId() {
+        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, 11.3d, PAYMENT_DATE));
+        return storedPayment().id();
+    }
+
+    private Payment storedPayment() {
+        return (Payment) manager.getExpense(EXPENSE_MONTH).getPayments().get(PAYMENT_DATE).getFirst();
+    }
+
+    private Saving savingNamed(String name) {
+        return manager.getExpense(EXPENSE_MONTH).getStatistics().getSavings().stream()
+                .filter(s -> name.equals(s.getName()))
+                .findFirst()
+                .orElseThrow();
     }
 
     private Long savingIdNamed(String name) {

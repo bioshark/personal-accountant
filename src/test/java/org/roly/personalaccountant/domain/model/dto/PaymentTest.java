@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class PaymentTest {
 
@@ -14,6 +15,7 @@ class PaymentTest {
 
     @ParameterizedTest
     @NullAndEmptySource
+    @ValueSource(strings = "   ")
     void shouldRejectInvalidDescription(String description) {
         assertThatThrownBy(() -> new Payment(null, description, "Food", FIXED, 10.0, DATE))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -37,6 +39,7 @@ class PaymentTest {
 
     @ParameterizedTest
     @NullAndEmptySource
+    @ValueSource(strings = "   ")
     void shouldRejectInvalidCategory(String category) {
         assertThatThrownBy(() -> new Payment(null, "Lunch", category, FIXED, 10.0, DATE))
                 .isInstanceOf(IllegalArgumentException.class);

@@ -9,21 +9,14 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 
 ## 1. Data integrity & validation
 
-- [ ] **Text validation still has gaps.**
-    - Where: `Utils.validateStringFields` checks `isEmpty()`, not blank, so whitespace-only text passes. Month rename used to reject blank names;
-      that case was removed from `shouldRejectBlankMonthNameAndKeepOriginal` (`"   "`). Month creation (`addNewMonthlyExpense`) has no length check.
-    - Effect: whitespace-only descriptions, sources, categories and names can be stored; a month created with a name over 255 characters fails at
-      the DB as an unhandled error. 
-    - Resolution: I think now it's taken care of everywhere. Also, check if the re-refactoring is ok again.
-- [ ] **Saving percentages are only partly validated.**
-    - Where: `addSaving` rejects negative values, but not `NaN`/`Infinity`. `editSaving` checks nothing (see the TODO in
-      `SavingsService.editSaving`)
-    - Effect: savings can go negative or sum past 100%.
-    - Resolution: I think this is fixed now. Check.
-- [ ] **No database `CHECK` constraints.**
-    - Effect: the DB accepts negative amounts, budgets and out-of-range percentages from any path that skips the service checks.
-    - Note: query dev and prod DB copies for violating rows before adding constraints.
-    - Resolution: I think this is fixed now. Check.
+- [ ] **Month creation doesn't check the name length.**
+    - Where: `addNewMonthlyExpense` / the `MonthlyExpenses` constructor accept any custom name; only `editMonth` validates it.
+    - Effect: a month created with a name over 255 characters fails at the DB as an unhandled error.
+- [ ] **Editing a saving rejects valid percentages.**
+    - Where: `OverallSumsTracker.editSavings` compares the new percentage, and the sum of the other shares plus the new one, against
+      `unallocatedPercentage`. That value is what's left after all shares, including the one being edited, not 100.
+    - Effect: a saving can't be changed to any value above the current unallocated share. With one saving at 60%, lowering it to 50% fails.
+
 - [ ] **Duplicate recurring-template pulls (decision needed).**
     - Where: `pullTemplatesIntoMonth` adds a pending payment and raises the budget for every selected template, without checking what the
       month already has.
@@ -69,8 +62,8 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 ## 3. Persistence & architecture
 
 - [ ] **`findAll()` child-id scans.**
-    - Where: `removePaymentById`, `editPayment`, `removeIncomeById`, `editIncome`, `removeSavingById`, `ExpenseManagerHelper.getEntityById`
-      (pending payments). `editSaving` already uses `findSavingById`.
+    - Where: `editPayment`, `removeIncomeById`, `editIncome`, `removeSavingById`, `ExpenseManagerHelper.getEntityById`
+      (pending payments). `editSaving` and `removePaymentById` already use targeted queries.
     - Effect: each of these loads the whole database to change one row.
 - [ ] **All child collections are `FetchType.EAGER`.**
     - Where: the five collections of `MonthlyExpenseEntity`.

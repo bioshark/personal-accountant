@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class IncomeTest {
 
@@ -21,6 +22,7 @@ class IncomeTest {
 
     @ParameterizedTest
     @NullAndEmptySource
+    @ValueSource(strings = "   ")
     void shouldRejectInvalidSource(String source) {
         assertThatThrownBy(() -> new Income(null, source, DATE, 10.0))
                 .isInstanceOf(IllegalArgumentException.class);

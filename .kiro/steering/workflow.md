@@ -22,7 +22,7 @@ Bugs → data integrity → tech debt → operational → features. No new featu
 ## Migrations
 
 - Never edit an applied migration; add a new `V<n>__*.sql`. An IDE reformat of an applied migration changes its checksum and breaks boot.
-- New migrations must run cleanly on both the dev and the prod DB (prod is at V3 until the next release applies V4).
+- New migrations must run cleanly on both the dev and the prod DB (prod is at V3 until the next release applies V4 and V5).
 - Before adding `CHECK` constraints, query DB copies for rows that would violate them.
 
 ## Verification

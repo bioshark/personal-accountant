@@ -23,11 +23,11 @@ public class RecurringPaymentTemplate {
     private String name;
 
     @Column(
-            name = "defaultAmount",
+            name = "default_amount",
             nullable = false,
             check = @CheckConstraint(
-                    name = "chk_recurring_defaultAmount_positive",
-                    constraint = "defaultAmount > 0"
+                    name = "chk_template_default_amount_non_negative",
+                    constraint = "default_amount >= 0"
             )
     )
     private double defaultAmount;

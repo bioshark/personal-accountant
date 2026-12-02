@@ -39,31 +39,31 @@ public class MonthlyExpenseEntity {
     private String expenseName;
     @ColumnDefault("0")
     @Column(
-            name = "fixedBudget",
+            name = "fixed_budget",
             nullable = false,
             check = @CheckConstraint(
-                    name = "chk_fixedBudget_positive",
-                    constraint = "fixedBudget > 0"
+                    name = "chk_fixed_budget_non_negative",
+                    constraint = "fixed_budget >= 0"
             )
     )
     private double fixedBudget;
     @ColumnDefault("0")
     @Column(
-            name = "leisureBudget",
+            name = "leisure_budget",
             nullable = false,
             check = @CheckConstraint(
-                    name = "chk_leisureBudget_positive",
-                    constraint = "leisureBudget > 0"
+                    name = "chk_leisure_budget_non_negative",
+                    constraint = "leisure_budget >= 0"
             )
     )
     private double leisureBudget;
     @ColumnDefault("0")
     @Column(
-            name = "savingBudget",
+            name = "saving_budget",
             nullable = false,
             check = @CheckConstraint(
-                    name = "chk_savingBudget_positive",
-                    constraint = "savingBudget > 0"
+                    name = "chk_saving_budget_non_negative",
+                    constraint = "saving_budget >= 0"
             )
     )
     private double savingBudget;

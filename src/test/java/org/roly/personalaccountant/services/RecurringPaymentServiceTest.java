@@ -11,6 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.roly.personalaccountant.domain.model.entity.RecurringPaymentTemplate;
 import org.roly.personalaccountant.domain.model.services.RecurringPaymentService;
@@ -97,6 +98,33 @@ class RecurringPaymentServiceTest {
 
         assertThatThrownBy(() -> service.editTemplate(id, "Rent", amount, "House", FIXED)).isInstanceOf(IllegalArgumentException.class);
         assertThat(repository.findById(id)).get().extracting(RecurringPaymentTemplate::getDefaultAmount).isEqualTo(900.0);
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "   ")
+    void shouldRejectCreatingTemplateWithBlankName(String name) {
+        assertThatThrownBy(() -> service.addTemplate(name, 900, "House", FIXED)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(repository.findAll()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = "   ")
+    void shouldRejectEditingTemplateToBlankCategoryAndKeepPrevious(String category) {
+        Long id = service.addTemplate("Rent", 900, "House", FIXED).getId();
+
+        assertThatThrownBy(() -> service.editTemplate(id, "Rent", 900, category, FIXED)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(repository.findById(id)).get().extracting(RecurringPaymentTemplate::getCategory).isEqualTo("House");
+    }
+
+    @Test
+    void shouldRejectEditingTemplateNameLongerThan255Characters() {
+        Long id = service.addTemplate("Rent", 900, "House", FIXED).getId();
+        String name = "a".repeat(256);
+
+        assertThatThrownBy(() -> service.editTemplate(id, name, 900, "House", FIXED)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(repository.findById(id)).get().extracting(RecurringPaymentTemplate::getName).isEqualTo("Rent");
     }
 
     @Test

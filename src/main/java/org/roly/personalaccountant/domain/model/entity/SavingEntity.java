@@ -21,8 +21,8 @@ public class SavingEntity {
             name = "percentage",
             nullable = false,
             check = @CheckConstraint(
-                    name = "chk_saving_percentage_valid",
-                    constraint = "percentage > 0 AND percentage <= 100"
+                    name = "chk_saving_percentage_range",
+                    constraint = "percentage >= 0 and percentage <= 100"
             )
     )
     private double percentage;

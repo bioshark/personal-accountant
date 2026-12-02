@@ -30,8 +30,8 @@ public class PaymentEntity {
             name = "amount",
             nullable = false,
             check = @CheckConstraint(
-                    name = "chk_payment_value_positive",
-                    constraint = "amount > 0"
+                    name = "chk_payment_amount_non_negative",
+                    constraint = "amount >= 0"
             )
     )
     private Double amount;
