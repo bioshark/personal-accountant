@@ -144,7 +144,7 @@ public class OverallSumsTracker implements Listener<BaseTransaction> {
     }
 
     public void editSavings(long savingId, String newName, double percentage) {
-        if (percentage > unallocatedPercentage) {
+        if (percentage > MAX_PERCENTAGE) {
             throw new IllegalArgumentException("Saving percentage is higher than unallocated percentage");
         }
         double allPercentagesWithoutTheChangedOne = this.savings.stream()

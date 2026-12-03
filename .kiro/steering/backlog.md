@@ -9,11 +9,6 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 
 ## 1. Data integrity & validation
 
-- [ ] **Editing a saving still rejects valid percentages.**
-    - Where: the second check in `OverallSumsTracker.editSavings` now compares against 100, but the first one (`percentage >
-      unallocatedPercentage`) is still there, and `unallocatedPercentage` excludes the saving being edited.
-    - Effect: unchanged, a saving at 60% still can't be lowered to 50%. `shouldEditSavingNameAndPercentage` was changed from 20% to 5%,
-      which avoids the bug instead of covering it.
 - [ ] **Skipping a pending payment after a manual budget overwrite ends on a 500.**
     - Decision: overwriting a budget and later skipping a pending payment is allowed; the owner re-adjusts the budget if needed.
     - Where: `MonthlyExpenseEntity.removeFromBudget` subtracts the pending amount from the overwritten budget. If the result is negative,

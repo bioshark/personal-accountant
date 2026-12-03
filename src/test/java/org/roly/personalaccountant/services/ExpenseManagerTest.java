@@ -387,17 +387,17 @@ class ExpenseManagerTest {
 
     @Test
     void shouldEditSavingNameAndPercentage() {
-        manager.addSaving(EXPENSE_MONTH, "Emergency", 10);
+        manager.addSaving(EXPENSE_MONTH, "Emergency", 60d);
         Long savingId = savingIdNamed("Emergency");
 
-        manager.editSaving(savingId, "Holiday", 5);
+        manager.editSaving(savingId, "Holiday", 50d);
 
         assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getSavings())
                 .filteredOn(s -> s.getId() != null && s.getId().equals(savingId))
                 .singleElement()
                 .satisfies(s -> {
                     assertThat(s.getName()).isEqualTo("Holiday");
-                    assertThat(s.getPercentage()).isEqualTo(5.0);
+                    assertThat(s.getPercentage()).isEqualTo(50d);
                 });
     }
 
