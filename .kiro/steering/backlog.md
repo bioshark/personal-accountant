@@ -9,27 +9,17 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 
 ## 1. Data integrity & validation
 
-- [ ] **Month creation doesn't check the name length.**
-    - Where: `addNewMonthlyExpense` / the `MonthlyExpenses` constructor accept any custom name; only `editMonth` validates it.
-    - Effect: a month created with a name over 255 characters fails at the DB as an unhandled error.
-    - Resolution: done, check and write tests
-- [ ] **Editing a saving rejects valid percentages.**
-    - Where: `OverallSumsTracker.editSavings` compares the new percentage, and the sum of the other shares plus the new one, against
-      `unallocatedPercentage`. That value is what's left after all shares, including the one being edited, not 100.
-    - Effect: a saving can't be changed to any value above the current unallocated share. With one saving at 60%, lowering it to 50% fails.
-    - - Resolution: done, check and write tests
-- [ ] **Duplicate recurring-template pulls (decision needed).**
-    - Where: `pullTemplatesIntoMonth` adds a pending payment and raises the budget for every selected template, without checking what the
-      month already has.
-    - Effect: pulling "Rent" twice gives two pending Rent entries and doubles the fixed budget.
-    - Decide: skip, reject, or allow duplicates.
-    - Resolution: this should be allowed since the user can skip the payment, lowering his budget again.
-- [ ] **Manual budget overwrite vs. pending templates (decision needed).**
-    - Where: `adjustBudget` overwrites the budget; pulling a template adds to it; skipping a pending payment (`removePendingPayment`)
-      subtracts from it.
-    - Effect: after a manual overwrite, skipping subtracts from a number it was never part of, so the budget can end up too low or negative.
-    - Decide: computed budget (manual base + template amounts), or stored budget with the subtraction clamped at 0.
-    - Resolution: this is not a problem, since the user can always re-adjust his budget and it can also not end up with a negative budget since we have checks for that.
+- [ ] **Editing a saving still rejects valid percentages.**
+    - Where: the second check in `OverallSumsTracker.editSavings` now compares against 100, but the first one (`percentage >
+      unallocatedPercentage`) is still there, and `unallocatedPercentage` excludes the saving being edited.
+    - Effect: unchanged, a saving at 60% still can't be lowered to 50%. `shouldEditSavingNameAndPercentage` was changed from 20% to 5%,
+      which avoids the bug instead of covering it.
+- [ ] **Skipping a pending payment after a manual budget overwrite ends on a 500.**
+    - Decision: overwriting a budget and later skipping a pending payment is allowed; the owner re-adjusts the budget if needed.
+    - Where: `MonthlyExpenseEntity.removeFromBudget` subtracts the pending amount from the overwritten budget. If the result is negative,
+      the V5 check constraint rejects the save with a `DataIntegrityViolationException`. `skipPendingPayment` only catches
+      `IllegalArgumentException`.
+    - Effect: e.g. pull Rent (900), overwrite Fixed to 100, skip Rent: a white error page instead of a message, and the skip is not applied.
 - [ ] **Money is `double`.**
     - Where: every amount, value and budget in entities, DTOs, `OverallSumsTracker`, `DailyStatistics`, controllers; columns are `float(53)`.
     - Effect: rounding errors accumulate in sums (`0.1 + 0.2 != 0.3`); the projection and split compare totals.
@@ -64,11 +54,6 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 
 ## 3. Persistence & architecture
 
-- [ ] **`findAll()` child-id scans.**
-    - Where: `editPayment`, `removeIncomeById`, `editIncome`, `removeSavingById`, `ExpenseManagerHelper.getEntityById`
-      (pending payments). `editSaving` and `removePaymentById` already use targeted queries.
-    - Effect: each of these loads the whole database to change one row.
-    - Resolution: all are done, check and add tests if needed.
 - [ ] **All child collections are `FetchType.EAGER`.**
     - Where: the five collections of `MonthlyExpenseEntity`.
     - Effect: every month load pulls everything; grows with years of data.

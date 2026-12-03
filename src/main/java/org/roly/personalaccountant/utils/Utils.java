@@ -30,6 +30,17 @@ public class Utils {
                 });
     }
 
+    public static void validateStringFieldsOnLength(Map<String, String> fields) {
+        fields.entrySet().stream()
+                .filter(entry -> entry.getValue() != null
+                        && entry.getValue().length() > MAX_LENGTH
+                ).findFirst()
+                .ifPresent(entry -> {
+                    throw new IllegalArgumentException(
+                            entry.getKey() + " must have at most " + MAX_LENGTH + " characters");
+                });
+    }
+
     public static Map<String, String> map(Object... kvs) {
         Map<String, String> map = new HashMap<>();
 

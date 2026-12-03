@@ -2,7 +2,7 @@ package org.roly.personalaccountant.domain.model.dto;
 
 import static org.roly.personalaccountant.utils.Utils.initCap;
 import static org.roly.personalaccountant.utils.Utils.map;
-import static org.roly.personalaccountant.utils.Utils.validateStringFields;
+import static org.roly.personalaccountant.utils.Utils.validateStringFieldsOnLength;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -32,14 +32,15 @@ public class MonthlyExpenses {
         if (endDate != null && startDate.isAfter(endDate)) {
             throw new IllegalArgumentException("Start date can't be after end date");
         }
-        validateStringFields(map("expenseName", expenseName));
+        validateStringFieldsOnLength(map("expenseName", expenseName));
+        String normalizedExpenseName = expenseName == null || expenseName.isBlank() ? null : expenseName;
         this.startDate = startDate;
         this.incomes = new ReactiveList<>();
         this.payments = PaymentsGenerator.initializeEmptyMonth(startDate, endDate);
         this.yearMonth = computeMonth(this.payments.keySet());
-        this.expenseName = expenseName == null ?
+        this.expenseName = normalizedExpenseName == null ?
                 initCap(yearMonth.getMonth().toString()) + " " + yearMonth.getYear() :
-                expenseName;
+                normalizedExpenseName;
         this.statistics = new OverallSumsTracker(payments.keySet());
         registrations();
     }
