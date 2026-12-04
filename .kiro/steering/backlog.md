@@ -23,9 +23,6 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 
 ## 2. Tests
 
-- [ ] **No `MonthlyExpenseRepositoryTest`.**
-    - Missing: `findByDateInRange` (inside, both boundaries, before, after), `existsOverlappingMonth` (each overlap case, adjacent ranges,
-      own id excluded, null id), `findSavingById`.
 - [ ] **Web MVC behaviour is barely tested.**
     - Missing in `ExpenseWebController`: `detail` model (`projectedCashLeft`, `categories`, `defaultDate` clamping); `adjustBudget` with
       DAILY; `addIfAbsent` called on add/edit payment; out-of-range dates and unknown ids flash an error and redirect; `toggleMonthDone`
