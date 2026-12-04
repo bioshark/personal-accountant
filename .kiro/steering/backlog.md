@@ -23,11 +23,6 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 
 ## 2. Tests
 
-- [ ] **Migrations are never tested.**
-    - Where: the test profile disables Flyway and uses `ddl-auto=create-drop`.
-    - Effect: a broken migration only shows up when the app boots on a real DB (as happened with V2 and V3).
-    - Missing: fresh DB V1→latest with `validate`; V2 category seeding/normalization; V3 native `ENUM` → VARCHAR (as in the 1.1.6 prod DB);
-      V4 `month_done = false`; baselined DB records V1 without re-running it.
 - [ ] **No `MonthlyExpenseRepositoryTest`.**
     - Missing: `findByDateInRange` (inside, both boundaries, before, after), `existsOverlappingMonth` (each overlap case, adjacent ranges,
       own id excluded, null id), `findSavingById`.
