@@ -167,11 +167,19 @@ public class MonthlyExpenseEntity {
 
     public void removeFromBudget(PendingPaymentEntity pending) {
         switch (pending.getType()) {
-            case FIXED -> fixedBudget -= pending.getAmount();
-            case LEISURE -> leisureBudget -= pending.getAmount();
-            case SAVING -> savingBudget -= pending.getAmount();
+            case FIXED -> fixedBudget -= checkBudgetReains(pending.getAmount(), fixedBudget);
+            case LEISURE -> leisureBudget -= checkBudgetReains(pending.getAmount(), leisureBudget);
+            case SAVING -> savingBudget -= checkBudgetReains(pending.getAmount(), savingBudget);
             default -> throw new IllegalArgumentException(NO_BUDGET_FOR_TYPE);
         }
+    }
+
+    private double checkBudgetReains(double amount, double budget) {
+        budget -= amount;
+        if ((budget) < 0) {
+            throw new IllegalArgumentException("Can't skip payment, remaining budget: " + budget + " is negative!");
+        }
+        return amount;
     }
 
     public List<PaymentEntity> getPayments() {

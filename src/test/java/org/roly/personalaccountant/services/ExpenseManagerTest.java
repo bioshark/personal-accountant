@@ -575,6 +575,19 @@ class ExpenseManagerTest {
     }
 
     @Test
+    void shouldRejectSkippingPendingPaymentAfterBudgetOverwrite() {
+        manager.pullTemplatesIntoMonth(EXPENSE_MONTH, List.of(RENT));
+        manager.adjustBudget(EXPENSE_MONTH, FIXED, 100);
+        Long pendingId = manager.getPendingPayments(EXPENSE_MONTH).getFirst().getId();
+
+        assertThatThrownBy(() -> manager.removePendingPayment(pendingId))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("negative");
+        assertThat(manager.getPendingPayments(EXPENSE_MONTH)).hasSize(1);
+        assertThat(manager.getFixedBudget(EXPENSE_MONTH)).isEqualTo(100);
+    }
+
+    @Test
     void shouldAllowPullingTheSameTemplateTwice() {
         manager.pullTemplatesIntoMonth(EXPENSE_MONTH, List.of(RENT));
         manager.pullTemplatesIntoMonth(EXPENSE_MONTH, List.of(RENT));

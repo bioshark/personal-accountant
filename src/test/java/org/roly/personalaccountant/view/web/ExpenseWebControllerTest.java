@@ -60,4 +60,16 @@ class ExpenseWebControllerTest {
                 .andExpect(redirectedUrl(REFERER))
                 .andExpect(flash().attribute("error", "Date outside month"));
     }
+
+    @Test
+    void shouldRedirectBackWithErrorWhenSkippingPendingPaymentIsRejected() throws Exception {
+        when(expenseManager.removePendingPayment(1L)).thenThrow(new IllegalArgumentException("remaining budget is negative"));
+
+        mockMvc.perform(post("/month/skippending/1")
+                        .header("Referer", REFERER))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(REFERER))
+                .andExpect(flash().attribute("error", "remaining budget is negative"));
+    }
+
 }

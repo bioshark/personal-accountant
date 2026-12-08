@@ -9,12 +9,6 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 
 ## 1. Data integrity & validation
 
-- [ ] **Skipping a pending payment after a manual budget overwrite ends on a 500.**
-    - Decision: overwriting a budget and later skipping a pending payment is allowed; the owner re-adjusts the budget if needed.
-    - Where: `MonthlyExpenseEntity.removeFromBudget` subtracts the pending amount from the overwritten budget. If the result is negative,
-      the V5 check constraint rejects the save with a `DataIntegrityViolationException`. `skipPendingPayment` only catches
-      `IllegalArgumentException`.
-    - Effect: e.g. pull Rent (900), overwrite Fixed to 100, skip Rent: a white error page instead of a message, and the skip is not applied.
 - [ ] **Money is `double`.**
     - Where: every amount, value and budget in entities, DTOs, `OverallSumsTracker`, `DailyStatistics`, controllers; columns are `float(53)`.
     - Effect: rounding errors accumulate in sums (`0.1 + 0.2 != 0.3`); the projection and split compare totals.
