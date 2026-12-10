@@ -17,8 +17,6 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 
 ## 2. Tests
 
-- [ ] **REST endpoints are barely tested.**
-    - Missing: `deleteExpense` success/not found; income, payment and saving add/remove/edit.
 - [ ] **Service gaps.**
     - `editMonth` date change success and payments-outside-range rejection; `deleteMonthlyExpense` success/unknown; duplicate month on create.
     - Payment and income by-id remove/edit: success, unknown id, on-boundary date; `removeIncome` by fields.
