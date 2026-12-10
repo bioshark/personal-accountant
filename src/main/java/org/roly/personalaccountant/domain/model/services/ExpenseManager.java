@@ -1,5 +1,6 @@
 package org.roly.personalaccountant.domain.model.services;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -79,7 +80,8 @@ public class ExpenseManager {
         return paymentService.removePaymentById(paymentId);
     }
 
-    public MonthlyExpenseEntity editPayment(Long paymentId, String description, LocalDate date, double amount, PaymentType type, String category) {
+    public MonthlyExpenseEntity editPayment(Long paymentId, String description, LocalDate date, BigDecimal amount, PaymentType type,
+            String category) {
         return paymentService.editPayment(paymentId, description, date, amount, type, category);
     }
 
@@ -95,27 +97,27 @@ public class ExpenseManager {
         return incomeService.removeIncomeById(incomeId);
     }
 
-    public MonthlyExpenseEntity editIncome(Long incomeId, String source, LocalDate date, double value) {
+    public MonthlyExpenseEntity editIncome(Long incomeId, String source, LocalDate date, BigDecimal value) {
         return incomeService.editIncome(incomeId, source, date, value);
     }
 
-    public double getFixedBudget(YearMonth yearMonth) {
+    public BigDecimal getFixedBudget(YearMonth yearMonth) {
         return budgetCalculatorService.getFixedBudget(yearMonth);
     }
 
-    public double getSavingBudget(YearMonth yearMonth) {
+    public BigDecimal getSavingBudget(YearMonth yearMonth) {
         return budgetCalculatorService.getSavingBudget(yearMonth);
     }
 
-    public double getLeisureBudget(YearMonth yearMonth) {
+    public BigDecimal getLeisureBudget(YearMonth yearMonth) {
         return budgetCalculatorService.getLeisureBudget(yearMonth);
     }
 
-    public void adjustBudget(YearMonth yearMonth, PaymentType paymentType, double newValue) {
+    public void adjustBudget(YearMonth yearMonth, PaymentType paymentType, BigDecimal newValue) {
         budgetCalculatorService.adjustBudget(yearMonth, paymentType, newValue);
     }
 
-    public double getProjectedSpending(YearMonth yearMonth) {
+    public BigDecimal getProjectedSpending(YearMonth yearMonth) {
         return budgetCalculatorService.getProjectedSpending(yearMonth);
     }
 
@@ -135,7 +137,7 @@ public class ExpenseManager {
         return pendingPaymentService.pullTemplatesIntoMonth(yearMonth, templates);
     }
 
-    public MonthlyExpenseEntity payPendingPayment(Long pendingId, LocalDate date, double amount) {
+    public MonthlyExpenseEntity payPendingPayment(Long pendingId, LocalDate date, BigDecimal amount) {
         return pendingPaymentService.payPendingPayment(pendingId, date, amount);
     }
 
@@ -143,7 +145,7 @@ public class ExpenseManager {
         return pendingPaymentService.removePendingPayment(pendingId);
     }
 
-    public double getTotalPendingPayments(YearMonth yearMonth) {
+    public BigDecimal getTotalPendingPayments(YearMonth yearMonth) {
         return pendingPaymentService.getTotalPendingPayments(yearMonth);
     }
 

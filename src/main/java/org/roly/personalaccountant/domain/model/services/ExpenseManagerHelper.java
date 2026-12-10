@@ -60,7 +60,7 @@ class ExpenseManagerHelper {
                 && stored.getType() == payment.type()
                 && Objects.equals(stored.getDescription(), payment.description())
                 && Objects.equals(stored.getCategory(), payment.category())
-                && Double.compare(stored.getAmount(), payment.amount()) == 0;
+                && stored.getAmount().compareTo(payment.amount()) == 0;
     }
 
     static void validatePaymentDateInMonth(MonthlyExpenseEntity entity, LocalDate date) {

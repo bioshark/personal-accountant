@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.roly.personalaccountant.domain.model.dto.Payment.PaymentType.FIXED;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -25,7 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
 class DiskServiceTest {
 
     private static final LocalDate PAYMENT_DATE = LocalDate.of(2025, 6, 10);
-    private static final Payment PAYMENT = new Payment(null, "food", "food", FIXED, 11.3d, PAYMENT_DATE);
+    private static final Payment PAYMENT = new Payment(null, "food", "food", FIXED, BigDecimal.valueOf(11.3), PAYMENT_DATE);
     private static final String FILE_PATH = "./Payment-TEST.json";
 
     @Autowired

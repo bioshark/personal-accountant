@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import static org.roly.personalaccountant.domain.model.dto.Payment.PaymentType.DAILY;
 import static org.roly.personalaccountant.domain.model.dto.Payment.PaymentType.LEISURE;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -70,10 +71,10 @@ class ExpenseControllerTest {
     @Test
     void shouldAddIncome() {
         MonthlyExpenseEntity entity = mock(MonthlyExpenseEntity.class);
-        Income income = new Income(null, "Wage", TRANSACTION_DATE, 3000.0);
+        Income income = new Income(null, "Wage", TRANSACTION_DATE, BigDecimal.valueOf(3000));
         when(expenseManager.addIncome(income)).thenReturn(entity);
 
-        ResponseEntity<Void> response = expenseController.addIncome("Wage", TRANSACTION_DATE, 3000.0);
+        ResponseEntity<Void> response = expenseController.addIncome("Wage", TRANSACTION_DATE, BigDecimal.valueOf(3000));
 
         assertOk(response);
         verify(expenseManager).addIncome(income);
@@ -82,10 +83,10 @@ class ExpenseControllerTest {
     @Test
     void shouldRemoveIncome() {
         MonthlyExpenseEntity entity = mock(MonthlyExpenseEntity.class);
-        Income income = new Income(null, "Wage", TRANSACTION_DATE, 3000.0);
+        Income income = new Income(null, "Wage", TRANSACTION_DATE, BigDecimal.valueOf(3000));
         when(expenseManager.removeIncome(income)).thenReturn(entity);
 
-        ResponseEntity<Void> response = expenseController.removeIncome("Wage", TRANSACTION_DATE, 3000.0);
+        ResponseEntity<Void> response = expenseController.removeIncome("Wage", TRANSACTION_DATE, BigDecimal.valueOf(3000));
 
         assertOk(response);
         verify(expenseManager).removeIncome(income);
@@ -94,21 +95,21 @@ class ExpenseControllerTest {
     @Test
     void shouldEditIncome() {
         MonthlyExpenseEntity entity = mock(MonthlyExpenseEntity.class);
-        when(expenseManager.editIncome(7L, "Wage", TRANSACTION_DATE, 3200.0)).thenReturn(entity);
+        when(expenseManager.editIncome(7L, "Wage", TRANSACTION_DATE, BigDecimal.valueOf(3200))).thenReturn(entity);
 
-        ResponseEntity<Void> response = expenseController.editIncome(7L, "Wage", TRANSACTION_DATE, 3200.0);
+        ResponseEntity<Void> response = expenseController.editIncome(7L, "Wage", TRANSACTION_DATE, BigDecimal.valueOf(3200));
 
         assertOk(response);
-        verify(expenseManager).editIncome(7L, "Wage", TRANSACTION_DATE, 3200.0);
+        verify(expenseManager).editIncome(7L, "Wage", TRANSACTION_DATE, BigDecimal.valueOf(3200));
     }
 
     @Test
     void shouldAddPayment() {
         MonthlyExpenseEntity entity = mock(MonthlyExpenseEntity.class);
-        Payment payment = new Payment(null, "Lunch", "Food", DAILY, 12.5, TRANSACTION_DATE);
+        Payment payment = new Payment(null, "Lunch", "Food", DAILY, BigDecimal.valueOf(12.5), TRANSACTION_DATE);
         when(expenseManager.addPayment(payment)).thenReturn(entity);
 
-        ResponseEntity<Void> response = expenseController.addPayment("Lunch", "Food", DAILY, 12.5, TRANSACTION_DATE);
+        ResponseEntity<Void> response = expenseController.addPayment("Lunch", "Food", DAILY, BigDecimal.valueOf(12.5), TRANSACTION_DATE);
 
         assertOk(response);
         verify(expenseManager).addPayment(payment);
@@ -117,10 +118,10 @@ class ExpenseControllerTest {
     @Test
     void shouldRemovePayment() {
         MonthlyExpenseEntity entity = mock(MonthlyExpenseEntity.class);
-        Payment payment = new Payment(null, "Lunch", "Food", DAILY, 12.5, TRANSACTION_DATE);
+        Payment payment = new Payment(null, "Lunch", "Food", DAILY, BigDecimal.valueOf(12.5), TRANSACTION_DATE);
         when(expenseManager.removePayment(payment)).thenReturn(entity);
 
-        ResponseEntity<Void> response = expenseController.removePayment("Lunch", "Food", DAILY, 12.5, TRANSACTION_DATE);
+        ResponseEntity<Void> response = expenseController.removePayment("Lunch", "Food", DAILY, BigDecimal.valueOf(12.5), TRANSACTION_DATE);
 
         assertOk(response);
         verify(expenseManager).removePayment(payment);
@@ -129,12 +130,12 @@ class ExpenseControllerTest {
     @Test
     void shouldEditPayment() {
         MonthlyExpenseEntity entity = mock(MonthlyExpenseEntity.class);
-        when(expenseManager.editPayment(8L, "Dinner", TRANSACTION_DATE, 35.0, LEISURE, "Restaurant")).thenReturn(entity);
+        when(expenseManager.editPayment(8L, "Dinner", TRANSACTION_DATE, BigDecimal.valueOf(35), LEISURE, "Restaurant")).thenReturn(entity);
 
-        ResponseEntity<Void> response = expenseController.editPayment(8L, "Dinner", "Restaurant", LEISURE, 35.0, TRANSACTION_DATE);
+        ResponseEntity<Void> response = expenseController.editPayment(8L, "Dinner", "Restaurant", LEISURE, BigDecimal.valueOf(35), TRANSACTION_DATE);
 
         assertOk(response);
-        verify(expenseManager).editPayment(8L, "Dinner", TRANSACTION_DATE, 35.0, LEISURE, "Restaurant");
+        verify(expenseManager).editPayment(8L, "Dinner", TRANSACTION_DATE, BigDecimal.valueOf(35), LEISURE, "Restaurant");
     }
 
     @Test

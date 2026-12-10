@@ -1,5 +1,7 @@
 package org.roly.personalaccountant.utils;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -49,6 +51,16 @@ public class Utils {
         }
 
         return map;
+    }
+
+    public static BigDecimal normalizeMoney(BigDecimal value) {
+        if (value == null) {
+            throw new IllegalArgumentException("Money value must be specified");
+        }
+        if (value.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Can't add a negative money value: " + value);
+        }
+        return value.setScale(2, RoundingMode.HALF_UP);
     }
 
     public static void validateNumberFields(String field, double value) {

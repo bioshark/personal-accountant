@@ -4,6 +4,7 @@ import static org.roly.personalaccountant.utils.Utils.initCap;
 import static org.roly.personalaccountant.utils.Utils.map;
 import static org.roly.personalaccountant.utils.Utils.validateStringFieldsOnLength;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Collection;
@@ -113,12 +114,12 @@ public class MonthlyExpenses {
                 .collect(Collectors.groupingBy(Payment::category));
     }
 
-    public Map<String, Double> getSumsTypePerCategory(PaymentType type) {
+    public Map<String, BigDecimal> getSumsTypePerCategory(PaymentType type) {
         return payments.values().stream()
                 .flatMap(Collection::stream)
                 .map(Payment.class::cast)
                 .filter(p -> type.equals(p.type()))
-                .collect(Collectors.groupingBy(Payment::category, Collectors.summingDouble(Payment::amount)));
+                .collect(Collectors.groupingBy(Payment::category, Collectors.reducing(BigDecimal.ZERO, Payment::amount, BigDecimal::add)));
     }
 
     @Override

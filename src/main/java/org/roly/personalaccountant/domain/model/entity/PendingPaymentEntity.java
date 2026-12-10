@@ -1,5 +1,7 @@
 package org.roly.personalaccountant.domain.model.entity;
 
+import static org.roly.personalaccountant.utils.Utils.normalizeMoney;
+
 import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,6 +11,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import java.math.BigDecimal;
 import org.roly.personalaccountant.domain.model.dto.Payment.PaymentType;
 
 @Entity
@@ -22,13 +25,15 @@ public class PendingPaymentEntity {
 
     @Column(
             name = "amount",
+            precision = 19,
+            scale = 2,
             nullable = false,
             check = @CheckConstraint(
                     name = "chk_pending_amount_non_negative",
                     constraint = "amount >= 0"
             )
     )
-    private double amount;
+    private BigDecimal amount;
 
     private String category;
 
@@ -41,9 +46,9 @@ public class PendingPaymentEntity {
     protected PendingPaymentEntity() {
     }
 
-    public PendingPaymentEntity(String name, double amount, String category, PaymentType type) {
+    public PendingPaymentEntity(String name, BigDecimal amount, String category, PaymentType type) {
         this.name = name;
-        this.amount = amount;
+        this.amount = normalizeMoney(amount);
         this.category = category;
         this.type = type;
     }
@@ -60,12 +65,12 @@ public class PendingPaymentEntity {
         this.name = name;
     }
 
-    public double getAmount() {
+    public BigDecimal getAmount() {
         return amount;
     }
 
-    public void setAmount(double amount) {
-        this.amount = amount;
+    public void setAmount(BigDecimal amount) {
+        this.amount = normalizeMoney(amount);
     }
 
     public String getCategory() {

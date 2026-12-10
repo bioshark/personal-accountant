@@ -3,6 +3,7 @@ package org.roly.personalaccountant.domain.repository;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.roly.personalaccountant.domain.model.dto.Payment.PaymentType.FIXED;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -41,10 +42,10 @@ class CheckConstraintTest {
 
     @BeforeEach
     void setUp() {
-        RecurringPaymentTemplate rent = recurringPaymentService.addTemplate("Rent", 900, "House", FIXED);
+        RecurringPaymentTemplate rent = recurringPaymentService.addTemplate("Rent", BigDecimal.valueOf(900), "House", FIXED);
         manager.addNewMonthlyExpense(null, START_DATE, null, List.of(rent));
-        manager.addPayment(new Payment(null, "Lunch", "Food", FIXED, 10.0, DATE));
-        manager.addIncome(new Income(null, "Wage", DATE, 3000.0));
+        manager.addPayment(new Payment(null, "Lunch", "Food", FIXED, BigDecimal.TEN, DATE));
+        manager.addIncome(new Income(null, "Wage", DATE, BigDecimal.valueOf(3000)));
         manager.addSaving(MONTH, "Emergency", 10);
     }
 

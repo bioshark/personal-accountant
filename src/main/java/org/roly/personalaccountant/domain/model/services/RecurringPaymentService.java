@@ -3,6 +3,7 @@ package org.roly.personalaccountant.domain.model.services;
 import static org.roly.personalaccountant.utils.Utils.map;
 import static org.roly.personalaccountant.utils.Utils.validateStringFields;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -55,12 +56,12 @@ public class RecurringPaymentService {
         return byType;
     }
 
-    public RecurringPaymentTemplate addTemplate(String name, double defaultAmount, String category, PaymentType type) {
+    public RecurringPaymentTemplate addTemplate(String name, BigDecimal defaultAmount, String category, PaymentType type) {
         requireTemplateType(type);
         return repository.save(new RecurringPaymentTemplate(name, defaultAmount, category, type));
     }
 
-    public RecurringPaymentTemplate editTemplate(Long id, String name, double defaultAmount, String category, PaymentType type) {
+    public RecurringPaymentTemplate editTemplate(Long id, String name, BigDecimal defaultAmount, String category, PaymentType type) {
         RecurringPaymentTemplate template = repository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Template not found: " + id));
         if (type != template.getType()) {

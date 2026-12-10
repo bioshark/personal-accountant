@@ -5,6 +5,7 @@ import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHe
 import static org.roly.personalaccountant.utils.Utils.map;
 import static org.roly.personalaccountant.utils.Utils.validateStringFields;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.roly.personalaccountant.domain.model.dto.Income;
 import org.roly.personalaccountant.domain.model.entity.IncomeEntity;
@@ -51,7 +52,7 @@ public class IncomeService {
         return repository.save(entity);
     }
 
-    public MonthlyExpenseEntity editIncome(Long incomeId, String source, LocalDate date, double value) {
+    public MonthlyExpenseEntity editIncome(Long incomeId, String source, LocalDate date, BigDecimal value) {
         MonthlyExpenseEntity entity = repository.findExpenseByIncomeId(incomeId)
                 .orElseThrow(() -> new IllegalArgumentException(INCOME_NOT_FOUND + incomeId));
         requireOpen(entity);

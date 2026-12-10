@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.roly.personalaccountant.domain.model.dto.Payment.PaymentType.FIXED;
 import static org.roly.personalaccountant.domain.model.dto.Payment.PaymentType.LEISURE;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import org.junit.jupiter.api.Test;
@@ -47,7 +48,7 @@ class MonthlyExpensesTest {
     @Test
     void shouldRejectPaymentOutsideMonthWithClearError() {
         MonthlyExpenses month = new MonthlyExpenses(null, START_DATE, END_DATE);
-        Payment outside = new Payment(null, "food", "food", FIXED, 10.0d, END_DATE.plusDays(1));
+        Payment outside = new Payment(null, "food", "food", FIXED, BigDecimal.valueOf(10), END_DATE.plusDays(1));
 
         assertThatThrownBy(() -> month.addPayment(outside))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -66,10 +67,10 @@ class MonthlyExpensesTest {
     @Test
     void shouldGroupPaymentsByCategoryForType() {
         MonthlyExpenses month = new MonthlyExpenses(null, START_DATE, END_DATE);
-        Payment foodOne = new Payment(null, "Lunch", "Food", FIXED, 10.0, START_DATE);
-        Payment foodTwo = new Payment(null, "Dinner", "Food", FIXED, 15.0, END_DATE);
-        Payment media = new Payment(null, "Movie", "Media", FIXED, 7.0, START_DATE);
-        Payment leisureFood = new Payment(null, "Game", "Food", LEISURE, 20.0, END_DATE);
+        Payment foodOne = new Payment(null, "Lunch", "Food", FIXED, BigDecimal.valueOf(10), START_DATE);
+        Payment foodTwo = new Payment(null, "Dinner", "Food", FIXED, BigDecimal.valueOf(15), END_DATE);
+        Payment media = new Payment(null, "Movie", "Media", FIXED, BigDecimal.valueOf(7), START_DATE);
+        Payment leisureFood = new Payment(null, "Game", "Food", LEISURE, BigDecimal.valueOf(20), END_DATE);
         month.addPayment(foodOne);
         month.addPayment(foodTwo);
         month.addPayment(media);
@@ -83,11 +84,12 @@ class MonthlyExpensesTest {
     @Test
     void shouldSumPaymentsByCategoryForType() {
         MonthlyExpenses month = new MonthlyExpenses(null, START_DATE, END_DATE);
-        month.addPayment(new Payment(null, "Lunch", "Food", FIXED, 10.0, START_DATE));
-        month.addPayment(new Payment(null, "Dinner", "Food", FIXED, 15.0, END_DATE));
-        month.addPayment(new Payment(null, "Movie", "Media", FIXED, 7.0, START_DATE));
+        month.addPayment(new Payment(null, "Lunch", "Food", FIXED, BigDecimal.valueOf(10), START_DATE));
+        month.addPayment(new Payment(null, "Dinner", "Food", FIXED, BigDecimal.valueOf(15), END_DATE));
+        month.addPayment(new Payment(null, "Movie", "Media", FIXED, BigDecimal.valueOf(7), START_DATE));
 
-        assertThat(month.getSumsTypePerCategory(FIXED)).containsEntry("Food", 25.0).containsEntry("Media", 7.0);
+        assertThat(month.getSumsTypePerCategory(FIXED).get("Food")).isEqualByComparingTo("25.00");
+        assertThat(month.getSumsTypePerCategory(FIXED).get("Media")).isEqualByComparingTo("7.00");
     }
 
 }

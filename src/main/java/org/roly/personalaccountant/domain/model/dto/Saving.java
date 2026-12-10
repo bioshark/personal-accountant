@@ -1,11 +1,14 @@
 package org.roly.personalaccountant.domain.model.dto;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
 public class Saving {
 
     private final Long id;
     private String name;
     private double percentage;
-    private double value;
+    private BigDecimal value = BigDecimal.ZERO;
 
     public Saving(Long id, String name, double percentage) {
         this.id = id;
@@ -33,11 +36,12 @@ public class Saving {
         this.percentage = percentage;
     }
 
-    public void calculateValue(double earnings) {
-        this.value = earnings * this.percentage / 100;
+    public void calculateValue(BigDecimal earnings) {
+        this.value = earnings.multiply(BigDecimal.valueOf(this.percentage))
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
     }
 
-    public double getValue() {
+    public BigDecimal getValue() {
         return value;
     }
 }

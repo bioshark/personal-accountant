@@ -1,5 +1,7 @@
 package org.roly.personalaccountant.domain.model.entity;
 
+import static org.roly.personalaccountant.utils.Utils.normalizeMoney;
+
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
@@ -12,6 +14,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -40,33 +43,39 @@ public class MonthlyExpenseEntity {
     @ColumnDefault("0")
     @Column(
             name = "fixed_budget",
+            precision = 19,
+            scale = 2,
             nullable = false,
             check = @CheckConstraint(
                     name = "chk_fixed_budget_non_negative",
                     constraint = "fixed_budget >= 0"
             )
     )
-    private double fixedBudget;
+    private BigDecimal fixedBudget = BigDecimal.ZERO;
     @ColumnDefault("0")
     @Column(
             name = "leisure_budget",
+            precision = 19,
+            scale = 2,
             nullable = false,
             check = @CheckConstraint(
                     name = "chk_leisure_budget_non_negative",
                     constraint = "leisure_budget >= 0"
             )
     )
-    private double leisureBudget;
+    private BigDecimal leisureBudget = BigDecimal.ZERO;
     @ColumnDefault("0")
     @Column(
             name = "saving_budget",
+            precision = 19,
+            scale = 2,
             nullable = false,
             check = @CheckConstraint(
                     name = "chk_saving_budget_non_negative",
                     constraint = "saving_budget >= 0"
             )
     )
-    private double savingBudget;
+    private BigDecimal savingBudget = BigDecimal.ZERO;
     @ColumnDefault("false")
     private boolean monthDone;
 
@@ -132,52 +141,50 @@ public class MonthlyExpenseEntity {
         this.expenseName = expenseName;
     }
 
-    public double getFixedBudget() {
+    public BigDecimal getFixedBudget() {
         return fixedBudget;
     }
 
-    public double getSavingBudget() {
+    public BigDecimal getSavingBudget() {
         return savingBudget;
     }
 
-    public double getLeisureBudget() {
+    public BigDecimal getLeisureBudget() {
         return leisureBudget;
     }
 
     public void adjustBudget(PendingPaymentEntity pending) {
         switch (pending.getType()) {
-            case FIXED -> fixedBudget += pending.getAmount();
-            case LEISURE -> leisureBudget += pending.getAmount();
-            case SAVING -> savingBudget += pending.getAmount();
+            case FIXED -> fixedBudget = fixedBudget.add(pending.getAmount());
+            case LEISURE -> leisureBudget = leisureBudget.add(pending.getAmount());
+            case SAVING -> savingBudget = savingBudget.add(pending.getAmount());
             default -> throw new IllegalArgumentException(NO_BUDGET_FOR_TYPE);
         }
     }
 
-    public void adjustBudget(PaymentType paymentType, double newValue) {
-        if (!Double.isFinite(newValue) || newValue < 0) {
-            throw new IllegalArgumentException("Can't adjust a budget to a negative value: " + newValue);
-        }
+    public void adjustBudget(PaymentType paymentType, BigDecimal newValue) {
+        BigDecimal normalizedValue = normalizeMoney(newValue);
         switch (paymentType) {
-            case FIXED -> fixedBudget = newValue;
-            case LEISURE -> leisureBudget = newValue;
-            case SAVING -> savingBudget = newValue;
+            case FIXED -> fixedBudget = normalizedValue;
+            case LEISURE -> leisureBudget = normalizedValue;
+            case SAVING -> savingBudget = normalizedValue;
             default -> throw new IllegalArgumentException(NO_BUDGET_FOR_TYPE);
         }
     }
 
     public void removeFromBudget(PendingPaymentEntity pending) {
         switch (pending.getType()) {
-            case FIXED -> fixedBudget -= checkBudgetReains(pending.getAmount(), fixedBudget);
-            case LEISURE -> leisureBudget -= checkBudgetReains(pending.getAmount(), leisureBudget);
-            case SAVING -> savingBudget -= checkBudgetReains(pending.getAmount(), savingBudget);
+            case FIXED -> fixedBudget = fixedBudget.subtract(checkBudgetRemains(pending.getAmount(), fixedBudget));
+            case LEISURE -> leisureBudget = leisureBudget.subtract(checkBudgetRemains(pending.getAmount(), leisureBudget));
+            case SAVING -> savingBudget = savingBudget.subtract(checkBudgetRemains(pending.getAmount(), savingBudget));
             default -> throw new IllegalArgumentException(NO_BUDGET_FOR_TYPE);
         }
     }
 
-    private double checkBudgetReains(double amount, double budget) {
-        budget -= amount;
-        if ((budget) < 0) {
-            throw new IllegalArgumentException("Can't skip payment, remaining budget: " + budget + " is negative!");
+    private BigDecimal checkBudgetRemains(BigDecimal amount, BigDecimal budget) {
+        BigDecimal remaining = budget.subtract(amount);
+        if (remaining.signum() < 0) {
+            throw new IllegalArgumentException("Can't skip payment, remaining budget: " + remaining + " is negative!");
         }
         return amount;
     }

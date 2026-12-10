@@ -3,6 +3,7 @@ package org.roly.personalaccountant.domain.model.services;
 import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.requireOpen;
 import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.toDto;
 
+import java.math.BigDecimal;
 import java.time.YearMonth;
 import org.roly.personalaccountant.domain.model.dto.OverallSumsTracker;
 import org.roly.personalaccountant.domain.model.dto.Payment.PaymentType;
@@ -25,25 +26,25 @@ public class BudgetCalculatorService {
         this.helper = helper;
     }
 
-    public double getFixedBudget(YearMonth yearMonth) {
+    public BigDecimal getFixedBudget(YearMonth yearMonth) {
         return repository.findByYearAndMonth(yearMonth.getYear(), yearMonth.getMonthValue())
                 .map(MonthlyExpenseEntity::getFixedBudget)
-                .orElse(0.0);
+                .orElse(BigDecimal.ZERO);
     }
 
-    public double getSavingBudget(YearMonth yearMonth) {
+    public BigDecimal getSavingBudget(YearMonth yearMonth) {
         return repository.findByYearAndMonth(yearMonth.getYear(), yearMonth.getMonthValue())
                 .map(MonthlyExpenseEntity::getSavingBudget)
-                .orElse(0.0);
+                .orElse(BigDecimal.ZERO);
     }
 
-    public double getLeisureBudget(YearMonth yearMonth) {
+    public BigDecimal getLeisureBudget(YearMonth yearMonth) {
         return repository.findByYearAndMonth(yearMonth.getYear(), yearMonth.getMonthValue())
                 .map(MonthlyExpenseEntity::getLeisureBudget)
-                .orElse(0.0);
+                .orElse(BigDecimal.ZERO);
     }
 
-    public void adjustBudget(YearMonth yearMonth, PaymentType paymentType, double newValue) {
+    public void adjustBudget(YearMonth yearMonth, PaymentType paymentType, BigDecimal newValue) {
         MonthlyExpenseEntity entity = helper.getEntity(yearMonth)
                 .orElseThrow(() -> new IllegalArgumentException(EXPENSE_NOT_FOUND + yearMonth));
         requireOpen(entity);
@@ -55,16 +56,16 @@ public class BudgetCalculatorService {
      * Each budget counts as the larger of planned and spent, so overspending lowers the projection; the daily part is the allocation minus the Total
      * daily difference, so done days count their actual spend and the projection converges to the actual cash left as the month fills in.
      */
-    public double getProjectedSpending(YearMonth yearMonth) {
+    public BigDecimal getProjectedSpending(YearMonth yearMonth) {
         return repository.findByYearAndMonth(yearMonth.getYear(), yearMonth.getMonthValue())
                 .map(entity -> {
                     OverallSumsTracker stats = toDto(entity).getStatistics();
-                    return Math.max(entity.getFixedBudget(), stats.getFixedExpenseTotal())
-                            + Math.max(entity.getLeisureBudget(), stats.getLeisureExpenseTotal())
-                            + Math.max(entity.getSavingBudget(), stats.getSavingExpenseTotal())
-                            + stats.getTotalDailyAllocation() - stats.getTotalDailyDiff();
+                    return entity.getFixedBudget().max(stats.getFixedExpenseTotal())
+                            .add(entity.getLeisureBudget().max(stats.getLeisureExpenseTotal()))
+                            .add(entity.getSavingBudget().max(stats.getSavingExpenseTotal()))
+                            .add(stats.getTotalDailyAllocation())
+                            .subtract(stats.getTotalDailyDiff());
                 })
-                .orElse(0.0);
+                .orElse(BigDecimal.ZERO);
     }
-
 }

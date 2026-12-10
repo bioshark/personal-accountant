@@ -6,6 +6,7 @@ import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHe
 import static org.roly.personalaccountant.utils.Utils.map;
 import static org.roly.personalaccountant.utils.Utils.validateStringFields;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.roly.personalaccountant.domain.model.dto.Payment;
 import org.roly.personalaccountant.domain.model.dto.Payment.PaymentType;
@@ -59,7 +60,8 @@ public class PaymentService {
         return repository.save(entity);
     }
 
-    public MonthlyExpenseEntity editPayment(Long paymentId, String description, LocalDate date, double amount, PaymentType type, String category) {
+    public MonthlyExpenseEntity editPayment(Long paymentId, String description, LocalDate date, BigDecimal amount, PaymentType type,
+            String category) {
         MonthlyExpenseEntity entity = repository.findExpenseByPaymentId(paymentId)
                 .orElseThrow(() -> new IllegalArgumentException(PAYMENT_NOT_FOUND + paymentId));
         requireOpen(entity);

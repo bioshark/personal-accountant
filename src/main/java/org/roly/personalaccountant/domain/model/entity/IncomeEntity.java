@@ -1,5 +1,7 @@
 package org.roly.personalaccountant.domain.model.entity;
 
+import static org.roly.personalaccountant.utils.Utils.normalizeMoney;
+
 import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -7,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Objects;
 
@@ -22,13 +25,15 @@ public class IncomeEntity {
 
     @Column(
             name = "income_value",
+            precision = 19,
+            scale = 2,
             nullable = false,
             check = @CheckConstraint(
                     name = "chk_income_value_non_negative",
                     constraint = "income_value >= 0"
             )
     )
-    private double value;
+    private BigDecimal value;
 
     @ManyToOne
     private MonthlyExpenseEntity monthlyExpense;
@@ -36,10 +41,10 @@ public class IncomeEntity {
     protected IncomeEntity() {
     }
 
-    public IncomeEntity(String source, LocalDate date, double value) {
+    public IncomeEntity(String source, LocalDate date, BigDecimal value) {
         this.source = source;
         this.date = date;
-        this.value = value;
+        this.value = normalizeMoney(value);
     }
 
     public Long getId() {
@@ -62,12 +67,12 @@ public class IncomeEntity {
         this.date = date;
     }
 
-    public double getValue() {
+    public BigDecimal getValue() {
         return value;
     }
 
-    public void setValue(double value) {
-        this.value = value;
+    public void setValue(BigDecimal value) {
+        this.value = normalizeMoney(value);
     }
 
     public MonthlyExpenseEntity getMonthlyExpense() {
@@ -85,7 +90,7 @@ public class IncomeEntity {
         }
 
         IncomeEntity that = (IncomeEntity) o;
-        return Double.compare(value, that.value) == 0 && Objects.equals(source, that.source) && Objects.equals(date,
+        return value.compareTo(that.value) == 0 && Objects.equals(source, that.source) && Objects.equals(date,
                 that.date);
     }
 
@@ -93,7 +98,7 @@ public class IncomeEntity {
     public int hashCode() {
         int result = Objects.hashCode(source);
         result = 31 * result + Objects.hashCode(date);
-        result = 31 * result + Double.hashCode(value);
+        result = 31 * result + value.stripTrailingZeros().hashCode();
         return result;
     }
 }

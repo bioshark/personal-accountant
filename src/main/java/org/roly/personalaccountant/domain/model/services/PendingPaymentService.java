@@ -5,6 +5,7 @@ import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHe
 import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.requireOpen;
 import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.validatePaymentDateInMonth;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -38,7 +39,7 @@ public class PendingPaymentService {
         return repository.save(entity);
     }
 
-    public MonthlyExpenseEntity payPendingPayment(Long pendingId, LocalDate date, double amount) {
+    public MonthlyExpenseEntity payPendingPayment(Long pendingId, LocalDate date, BigDecimal amount) {
         MonthlyExpenseEntity entity = helper.getEntityById(pendingId);
         PendingPaymentEntity pending = getPendingFromEntity(pendingId, entity);
         requireOpen(entity);
@@ -57,12 +58,12 @@ public class PendingPaymentService {
         return repository.save(entity);
     }
 
-    public double getTotalPendingPayments(YearMonth yearMonth) {
+    public BigDecimal getTotalPendingPayments(YearMonth yearMonth) {
         return repository.findByYearAndMonth(yearMonth.getYear(), yearMonth.getMonthValue())
                 .map(MonthlyExpenseEntity::getPendingPayments)
                 .orElse(List.of()).stream()
-                .mapToDouble(PendingPaymentEntity::getAmount)
-                .sum();
+                .map(PendingPaymentEntity::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     public List<PendingPaymentEntity> getPendingPayments(YearMonth yearMonth) {

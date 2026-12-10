@@ -1,17 +1,18 @@
 package org.roly.personalaccountant.domain.model.dto;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.Objects;
 
 public class DailyStatistics {
 
-    private static final int DEFAULT_MAX_ALLOCATION = 10;
-    private static final int SATURDAY_MAX_ALLOCATION = 100;
+    private static final BigDecimal DEFAULT_MAX_ALLOCATION = BigDecimal.TEN;
+    private static final BigDecimal SATURDAY_MAX_ALLOCATION = BigDecimal.valueOf(100);
     private final LocalDate date;
-    private final double dailyMaxAllocation;
+    private final BigDecimal dailyMaxAllocation;
 
-    private double dailyTotalExpenditure = 0.0d;
+    private BigDecimal dailyTotalExpenditure = BigDecimal.ZERO;
     private boolean isDayDone = false;
 
     public DailyStatistics(LocalDate date) {
@@ -19,14 +20,14 @@ public class DailyStatistics {
         this.dailyMaxAllocation = allocationFor(date);
     }
 
-    public static double allocationFor(LocalDate date) {
+    public static BigDecimal allocationFor(LocalDate date) {
         return date.getDayOfWeek().equals(DayOfWeek.SATURDAY) ? SATURDAY_MAX_ALLOCATION : DEFAULT_MAX_ALLOCATION;
     }
 
-    public static double totalAllocation(LocalDate startInclusive, LocalDate endInclusive) {
-        double total = 0d;
+    public static BigDecimal totalAllocation(LocalDate startInclusive, LocalDate endInclusive) {
+        BigDecimal total = BigDecimal.ZERO;
         for (LocalDate day = startInclusive; !day.isAfter(endInclusive); day = day.plusDays(1)) {
-            total += allocationFor(day);
+            total = total.add(allocationFor(day));
         }
         return total;
     }
@@ -35,31 +36,31 @@ public class DailyStatistics {
         return date;
     }
 
-    public double getDailyMaxAllocation() {
+    public BigDecimal getDailyMaxAllocation() {
         return dailyMaxAllocation;
     }
 
-    public double getDailyTotalExpenditure() {
+    public BigDecimal getDailyTotalExpenditure() {
         return dailyTotalExpenditure;
     }
 
-    public void addDailyExpenditure(double dailyTotalExpenditure) {
-        this.dailyTotalExpenditure += dailyTotalExpenditure;
+    public void addDailyExpenditure(BigDecimal dailyTotalExpenditure) {
+        this.dailyTotalExpenditure = this.dailyTotalExpenditure.add(dailyTotalExpenditure);
     }
 
     public boolean isSaturday() {
-        return (this.date.getDayOfWeek().equals(DayOfWeek.SATURDAY));
+        return this.date.getDayOfWeek().equals(DayOfWeek.SATURDAY);
     }
 
     public boolean isWeekEnd() {
-        return (this.date.getDayOfWeek().equals(DayOfWeek.SATURDAY) || this.date.getDayOfWeek().equals(DayOfWeek.SUNDAY));
+        return this.date.getDayOfWeek().equals(DayOfWeek.SATURDAY) || this.date.getDayOfWeek().equals(DayOfWeek.SUNDAY);
     }
 
-    public double getDailyDifference() {
+    public BigDecimal getDailyDifference() {
         if (isDayDone()) {
-            return getDailyMaxAllocation() - getDailyTotalExpenditure();
+            return getDailyMaxAllocation().subtract(getDailyTotalExpenditure());
         }
-        return 0.0d;
+        return BigDecimal.ZERO;
     }
 
     public boolean isDayDone() {
@@ -77,15 +78,13 @@ public class DailyStatistics {
         }
 
         DailyStatistics that = (DailyStatistics) o;
-        return Double.compare(dailyMaxAllocation, that.dailyMaxAllocation) == 0
-                && Double.compare(dailyTotalExpenditure, that.dailyTotalExpenditure) == 0 && Objects.equals(date, that.date);
+        return dailyMaxAllocation.compareTo(that.dailyMaxAllocation) == 0
+                && dailyTotalExpenditure.compareTo(that.dailyTotalExpenditure) == 0
+                && Objects.equals(date, that.date);
     }
 
     @Override
     public int hashCode() {
-        int result = Objects.hashCode(date);
-        result = 31 * result + Double.hashCode(dailyMaxAllocation);
-        result = 31 * result + Double.hashCode(dailyTotalExpenditure);
-        return result;
+        return Objects.hash(date, dailyMaxAllocation.stripTrailingZeros(), dailyTotalExpenditure.stripTrailingZeros());
     }
 }

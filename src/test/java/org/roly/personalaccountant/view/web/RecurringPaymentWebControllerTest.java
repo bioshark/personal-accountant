@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,7 @@ class RecurringPaymentWebControllerTest {
 
     @Test
     void shouldPopulateRecurringTemplateModel() throws Exception {
-        List<RecurringPaymentTemplate> templates = List.of(new RecurringPaymentTemplate("Rent", 900, "House", PaymentType.FIXED));
+        List<RecurringPaymentTemplate> templates = List.of(new RecurringPaymentTemplate("Rent", BigDecimal.valueOf(900), "House", PaymentType.FIXED));
         Map<PaymentType, List<RecurringPaymentTemplate>> templatesByType = Map.of(PaymentType.FIXED, templates);
         List<PaymentType> templateTypes = List.of(PaymentType.FIXED, PaymentType.SAVING, PaymentType.LEISURE);
         List<String> categories = List.of("Food", "House");
@@ -67,7 +68,7 @@ class RecurringPaymentWebControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/recurring"));
 
-        verify(recurringPaymentService).addTemplate("Rent", 900.0, "House", PaymentType.FIXED);
+        verify(recurringPaymentService).addTemplate("Rent", BigDecimal.valueOf(900), "House", PaymentType.FIXED);
         verify(categoryService).addIfAbsent("House");
     }
 
@@ -81,13 +82,13 @@ class RecurringPaymentWebControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/recurring"));
 
-        verify(recurringPaymentService).editTemplate(7L, "Rent", 950.0, "House", PaymentType.FIXED);
+        verify(recurringPaymentService).editTemplate(7L, "Rent", BigDecimal.valueOf(950), "House", PaymentType.FIXED);
         verify(categoryService).addIfAbsent("House");
     }
 
     @Test
     void shouldFlashErrorWhenAddingInvalidRecurringTemplate() throws Exception {
-        when(recurringPaymentService.addTemplate("Rent", 900.0, "House", PaymentType.FIXED))
+        when(recurringPaymentService.addTemplate("Rent", BigDecimal.valueOf(900), "House", PaymentType.FIXED))
                 .thenThrow(new IllegalArgumentException("invalid template"));
 
         mockMvc.perform(post("/recurring/add")
@@ -104,7 +105,7 @@ class RecurringPaymentWebControllerTest {
 
     @Test
     void shouldFlashErrorWhenEditingInvalidRecurringTemplate() throws Exception {
-        when(recurringPaymentService.editTemplate(7L, "Rent", 950.0, "House", PaymentType.FIXED))
+        when(recurringPaymentService.editTemplate(7L, "Rent", BigDecimal.valueOf(950), "House", PaymentType.FIXED))
                 .thenThrow(new IllegalArgumentException("invalid template"));
 
         mockMvc.perform(post("/recurring/edit/7")

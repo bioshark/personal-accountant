@@ -7,14 +7,6 @@ inclusion: manual
 Work top to bottom, one item at a time. Each item says where the problem is and what it causes; the fix is up to the owner.
 Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 
-## 1. Data integrity & validation
-
-- [ ] **Money is `double`.**
-    - Where: every amount, value and budget in entities, DTOs, `OverallSumsTracker`, `DailyStatistics`, controllers; columns are `float(53)`.
-    - Effect: rounding errors accumulate in sums (`0.1 + 0.2 != 0.3`); the projection and split compare totals.
-    - Note: large cross-cutting change with a Flyway migration; do it after the migration tests exist. Open questions: rounding mode,
-      whether daily allocations become `BigDecimal` too.
-
 ## 3. Persistence & architecture
 
 - [ ] **All child collections are `FetchType.EAGER`.**

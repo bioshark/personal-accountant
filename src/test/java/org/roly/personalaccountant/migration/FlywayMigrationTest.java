@@ -3,8 +3,10 @@ package org.roly.personalaccountant.migration;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
@@ -37,12 +39,13 @@ class FlywayMigrationTest {
         flyway.validate();
         assertHibernateSchemaValidation(url);
 
-        assertThat(migrationVersions(jdbc)).containsExactly((String) null, "1", "2", "3", "4", "5");
+        assertThat(migrationVersions(jdbc)).containsExactly((String) null, "1", "2", "3", "4", "5", "6");
         assertThat(jdbc.queryForList("select name from category order by id", String.class)).containsExactlyElementsOf(EXPECTED_CATEGORY_NAMES);
         assertThat(jdbc.queryForObject("select count(*) from category where archived = false", Integer.class)).isEqualTo(23);
         assertThat(columnType(jdbc, "payment_entity", "category")).isEqualTo("CHARACTER VARYING");
         assertThat(columnType(jdbc, "pending_payment_entity", "category")).isEqualTo("CHARACTER VARYING");
         assertThat(columnType(jdbc, "recurring_payment_template", "category")).isEqualTo("CHARACTER VARYING");
+        assertMoneyColumnsAreDecimal(jdbc);
         assertMonthDoneColumnAndDefault(jdbc);
         assertV5Constraint(jdbc);
     }
@@ -58,14 +61,17 @@ class FlywayMigrationTest {
         flyway.validate();
         assertHibernateSchemaValidation(url);
 
-        assertThat(migrationVersions(jdbc)).containsExactly(null, "1", "2", "3", "4", "5");
+        assertThat(migrationVersions(jdbc)).containsExactly((String) null, "1", "2", "3", "4", "5", "6");
         assertThat(jdbc.queryForObject("select \"type\" from \"flyway_schema_history\" where \"version\" = '1'", String.class)).isEqualTo("BASELINE");
         assertThat(jdbc.queryForObject("select category from payment_entity where id = 100", String.class)).isEqualTo("Food");
+        assertThat(jdbc.queryForObject("select amount from payment_entity where id = 100", BigDecimal.class))
+                .isEqualByComparingTo("10.13");
         assertThat(jdbc.queryForObject("select category from pending_payment_entity where id = 100", String.class)).isEqualTo("Pay off");
         assertThat(jdbc.queryForObject("select category from recurring_payment_template where id = 100", String.class)).isEqualTo("Credit card");
         assertThat(columnType(jdbc, "payment_entity", "category")).isEqualTo("CHARACTER VARYING");
         assertThat(columnType(jdbc, "pending_payment_entity", "category")).isEqualTo("CHARACTER VARYING");
         assertThat(columnType(jdbc, "recurring_payment_template", "category")).isEqualTo("CHARACTER VARYING");
+        assertMoneyColumnsAreDecimal(jdbc);
         assertMonthDoneColumnAndDefault(jdbc);
         assertThat(jdbc.queryForObject("select month_done from monthly_expense_entity where id = 100", Boolean.class)).isFalse();
         assertThat(jdbc.queryForObject("select count(*) from category", Integer.class)).isEqualTo(23);
@@ -119,6 +125,31 @@ class FlywayMigrationTest {
     private void assertV5Constraint(JdbcTemplate jdbc) {
         assertThatThrownBy(() -> jdbc.update("insert into saving_entity (name, percentage) values ('Invalid', 101)"))
                 .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("insert into payment_entity (description, amount) values ('Invalid', -1)"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("insert into payment_entity (description) values ('Missing amount')"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    private void assertMoneyColumnsAreDecimal(JdbcTemplate jdbc) {
+        Map<String, String> moneyColumns = Map.of(
+                "INCOME_ENTITY", "INCOME_VALUE",
+                "PAYMENT_ENTITY", "AMOUNT",
+                "PENDING_PAYMENT_ENTITY", "AMOUNT",
+                "RECURRING_PAYMENT_TEMPLATE", "DEFAULT_AMOUNT");
+        moneyColumns.forEach((table, column) -> assertDecimal19Scale2(jdbc, table, column));
+        List.of("FIXED_BUDGET", "LEISURE_BUDGET", "SAVING_BUDGET")
+                .forEach(column -> assertDecimal19Scale2(jdbc, "MONTHLY_EXPENSE_ENTITY", column));
+    }
+
+    private void assertDecimal19Scale2(JdbcTemplate jdbc, String table, String column) {
+        Map<String, Object> metadata = jdbc.queryForMap("""
+                select numeric_precision, numeric_scale
+                from information_schema.columns
+                where table_schema = 'PUBLIC' and table_name = ? and column_name = ?
+                """, table, column);
+        assertThat(((Number) metadata.get("NUMERIC_PRECISION")).intValue()).as(table + "." + column + " precision").isEqualTo(19);
+        assertThat(((Number) metadata.get("NUMERIC_SCALE")).intValue()).as(table + "." + column + " scale").isEqualTo(2);
     }
 
     private void assertHibernateSchemaValidation(String url) {
@@ -222,7 +253,7 @@ class FlywayMigrationTest {
                 "insert into monthly_expense_entity (id, expense_year, expense_month, start_date, end_date, expense_name) values (?, ?, ?, ?, ?, ?)",
                 100, 2025, 6, "2025-05-27", "2025-06-26", "June 2025");
         jdbc.update("insert into payment_entity (id, amount, date, monthly_expense_id, description, category, type) values (?, ?, ?, ?, ?, ?, ?)",
-                100, 10, "2025-06-01", 100, "Lunch", "FOOD", "FIXED");
+                100, 10.126, "2025-06-01", 100, "Lunch", "FOOD", "FIXED");
         jdbc.update("insert into pending_payment_entity (id, amount, monthly_expense_id, name, category, type) values (?, ?, ?, ?, ?, ?)",
                 100, 20, 100, "Payment", "PAY_OFF", "FIXED");
         jdbc.update("insert into recurring_payment_template (id, default_amount, name, category, type) values (?, ?, ?, ?, ?)",

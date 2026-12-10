@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -65,14 +66,14 @@ class ExpenseWebControllerTest {
         MonthlyExpenses expense = Mockito.mock(MonthlyExpenses.class);
         LocalDate today = LocalDate.now(ZoneId.systemDefault());
         stubDetail(expense, today.minusDays(1), today.plusDays(1));
-        when(expenseManager.getProjectedSpending(DETAIL_MONTH)).thenReturn(75.0);
+        when(expenseManager.getProjectedSpending(DETAIL_MONTH)).thenReturn(BigDecimal.valueOf(75));
 
         mockMvc.perform(get("/month/" + DETAIL_MONTH))
                 .andExpect(status().isOk())
                 .andExpect(view().name("detail"))
                 .andExpect(model().attribute("expense", expense))
-                .andExpect(model().attribute("projectedSpendings", 75.0))
-                .andExpect(model().attribute("projectedCashLeft", 125.0))
+                .andExpect(model().attribute("projectedSpendings", BigDecimal.valueOf(75)))
+                .andExpect(model().attribute("projectedCashLeft", BigDecimal.valueOf(125)))
                 .andExpect(model().attribute("defaultDate", today))
                 .andExpect(model().attribute("categories", List.of("Food", "Bills")));
 
@@ -103,7 +104,7 @@ class ExpenseWebControllerTest {
     @Test
     void shouldRejectDailyBudgetAdjustment() throws Exception {
         doThrow(new IllegalArgumentException("No budget for type"))
-                .when(expenseManager).adjustBudget(DETAIL_MONTH, PaymentType.DAILY, 100.0);
+                .when(expenseManager).adjustBudget(DETAIL_MONTH, PaymentType.DAILY, BigDecimal.valueOf(100));
 
         mockMvc.perform(post("/month/adjustbudget/" + DETAIL_MONTH)
                         .param("type", "DAILY")
@@ -112,13 +113,13 @@ class ExpenseWebControllerTest {
                 .andExpect(redirectedUrl("/month/" + DETAIL_MONTH))
                 .andExpect(flash().attribute("error", "No budget for type"));
 
-        verify(expenseManager).adjustBudget(DETAIL_MONTH, PaymentType.DAILY, 100.0);
+        verify(expenseManager).adjustBudget(DETAIL_MONTH, PaymentType.DAILY, BigDecimal.valueOf(100));
     }
 
     @Test
     void shouldAddPaymentAndRememberCategory() throws Exception {
         MonthlyExpenseEntity entity = monthEntity();
-        Payment payment = new Payment(null, "Lunch", "Food", PaymentType.DAILY, 12.5, PAYMENT_DATE);
+        Payment payment = new Payment(null, "Lunch", "Food", PaymentType.DAILY, BigDecimal.valueOf(12.5), PAYMENT_DATE);
         when(expenseManager.addPayment(payment)).thenReturn(entity);
 
         mockMvc.perform(post("/month/addpayment")
@@ -137,7 +138,7 @@ class ExpenseWebControllerTest {
     @Test
     void shouldEditPaymentAndRememberCategory() throws Exception {
         MonthlyExpenseEntity entity = monthEntity();
-        when(expenseManager.editPayment(7L, "Dinner", PAYMENT_DATE, 20.0, PaymentType.FIXED, "Restaurant"))
+        when(expenseManager.editPayment(7L, "Dinner", PAYMENT_DATE, BigDecimal.valueOf(20), PaymentType.FIXED, "Restaurant"))
                 .thenReturn(entity);
 
         mockMvc.perform(post("/month/editpayment/7")
@@ -149,7 +150,7 @@ class ExpenseWebControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/month/2026-11"));
 
-        verify(expenseManager).editPayment(7L, "Dinner", PAYMENT_DATE, 20.0, PaymentType.FIXED, "Restaurant");
+        verify(expenseManager).editPayment(7L, "Dinner", PAYMENT_DATE, BigDecimal.valueOf(20), PaymentType.FIXED, "Restaurant");
         verify(categoryService).addIfAbsent("Restaurant");
     }
 
@@ -172,8 +173,24 @@ class ExpenseWebControllerTest {
     }
 
     @Test
+    void shouldRedirectBackWithErrorWhenAmountIsNotANumber() throws Exception {
+        mockMvc.perform(post("/month/addpayment")
+                        .param("description", "Lunch")
+                        .param("category", "Food")
+                        .param("type", "DAILY")
+                        .param("amount", "abc")
+                        .param("date", PAYMENT_DATE.toString())
+                        .header("Referer", REFERER))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(REFERER))
+                .andExpect(flash().attribute("error", "Invalid value for parameter amount"));
+
+        verify(expenseManager, never()).addPayment(any());
+    }
+
+    @Test
     void shouldRedirectBackWithErrorWhenEditingUnknownPayment() throws Exception {
-        when(expenseManager.editPayment(999L, "Dinner", PAYMENT_DATE, 20.0, PaymentType.FIXED, "Restaurant"))
+        when(expenseManager.editPayment(999L, "Dinner", PAYMENT_DATE, BigDecimal.valueOf(20), PaymentType.FIXED, "Restaurant"))
                 .thenThrow(new IllegalArgumentException("Payment not found"));
 
         mockMvc.perform(post("/month/editpayment/999")
@@ -193,7 +210,7 @@ class ExpenseWebControllerTest {
     @Test
     void shouldRedirectBackWithErrorWhenEditedIncomeIsRejected() throws Exception {
         LocalDate date = LocalDate.of(2026, 12, 1);
-        when(expenseManager.editIncome(1L, "Wage", date, 100.0)).thenThrow(new IllegalArgumentException("Date outside month"));
+        when(expenseManager.editIncome(1L, "Wage", date, BigDecimal.valueOf(100))).thenThrow(new IllegalArgumentException("Date outside month"));
 
         mockMvc.perform(post("/month/editincome/1")
                         .param("source", "Wage")
@@ -218,7 +235,7 @@ class ExpenseWebControllerTest {
     @Test
     void shouldRedirectBackWithErrorWhenPendingPaymentDateIsOutsideMonth() throws Exception {
         LocalDate date = LocalDate.of(2026, 12, 1);
-        when(expenseManager.payPendingPayment(4L, date, 50.0)).thenThrow(new IllegalArgumentException("Date outside month"));
+        when(expenseManager.payPendingPayment(4L, date, BigDecimal.valueOf(50))).thenThrow(new IllegalArgumentException("Date outside month"));
 
         mockMvc.perform(post("/month/paypending/4")
                         .param("date", date.toString())
@@ -263,7 +280,7 @@ class ExpenseWebControllerTest {
     @Test
     void shouldRedirectBackWithErrorWhenMutationTargetsClosedMonth() throws Exception {
         doThrow(new MonthClosedException(DETAIL_MONTH))
-                .when(expenseManager).adjustBudget(DETAIL_MONTH, PaymentType.FIXED, 100.0);
+                .when(expenseManager).adjustBudget(DETAIL_MONTH, PaymentType.FIXED, BigDecimal.valueOf(100));
 
         mockMvc.perform(post("/month/adjustbudget/" + DETAIL_MONTH)
                         .param("type", "FIXED")
@@ -282,11 +299,11 @@ class ExpenseWebControllerTest {
         closedExpense.setDone(true);
         when(expenseManager.getExpense(DETAIL_MONTH)).thenReturn(closedExpense);
         when(expenseManager.getPendingPayments(DETAIL_MONTH)).thenReturn(List.of());
-        when(expenseManager.getTotalPendingPayments(DETAIL_MONTH)).thenReturn(0.0);
-        when(expenseManager.getFixedBudget(DETAIL_MONTH)).thenReturn(0.0);
-        when(expenseManager.getLeisureBudget(DETAIL_MONTH)).thenReturn(0.0);
-        when(expenseManager.getSavingBudget(DETAIL_MONTH)).thenReturn(0.0);
-        when(expenseManager.getProjectedSpending(DETAIL_MONTH)).thenReturn(0.0);
+        when(expenseManager.getTotalPendingPayments(DETAIL_MONTH)).thenReturn(BigDecimal.ZERO);
+        when(expenseManager.getFixedBudget(DETAIL_MONTH)).thenReturn(BigDecimal.ZERO);
+        when(expenseManager.getLeisureBudget(DETAIL_MONTH)).thenReturn(BigDecimal.ZERO);
+        when(expenseManager.getSavingBudget(DETAIL_MONTH)).thenReturn(BigDecimal.ZERO);
+        when(expenseManager.getProjectedSpending(DETAIL_MONTH)).thenReturn(BigDecimal.ZERO);
         when(recurringPaymentService.getPullableTemplates()).thenReturn(List.of());
         when(recurringPaymentService.getPullableTemplatesByType()).thenReturn(Map.of());
         when(categoryService.listActive()).thenReturn(List.of());
@@ -306,14 +323,26 @@ class ExpenseWebControllerTest {
         when(expense.getStatistics()).thenReturn(statistics);
         when(expense.getStartDate()).thenReturn(startDate);
         when(expense.getEndDate()).thenReturn(endDate);
-        when(statistics.getCashTotal()).thenReturn(200.0);
+        when(statistics.getCashTotal()).thenReturn(BigDecimal.valueOf(200));
+        when(statistics.getCashLeft()).thenReturn(BigDecimal.ZERO);
+        when(statistics.getFixedExpenseTotal()).thenReturn(BigDecimal.ZERO);
+        when(statistics.getDailyExpenseTotal()).thenReturn(BigDecimal.ZERO);
+        when(statistics.getLeisureExpenseTotal()).thenReturn(BigDecimal.ZERO);
+        when(statistics.getSavingExpenseTotal()).thenReturn(BigDecimal.ZERO);
+        when(statistics.getCoreTotal()).thenReturn(BigDecimal.ZERO);
+        when(statistics.getWantTotal()).thenReturn(BigDecimal.ZERO);
+        when(statistics.getSaveTotal()).thenReturn(BigDecimal.ZERO);
+        when(statistics.getTotalDailyAllocation()).thenReturn(BigDecimal.ZERO);
+        when(statistics.getTotalDailyDiff()).thenReturn(BigDecimal.ZERO);
+        when(statistics.getDailyPayments()).thenReturn(Map.of());
+        when(statistics.getSavings()).thenReturn(List.of());
         when(statistics.getPercentages()).thenReturn(new Percentages());
         when(expenseManager.getPendingPayments(DETAIL_MONTH)).thenReturn(List.of());
-        when(expenseManager.getTotalPendingPayments(DETAIL_MONTH)).thenReturn(20.0);
-        when(expenseManager.getFixedBudget(DETAIL_MONTH)).thenReturn(100.0);
-        when(expenseManager.getLeisureBudget(DETAIL_MONTH)).thenReturn(50.0);
-        when(expenseManager.getSavingBudget(DETAIL_MONTH)).thenReturn(25.0);
-        when(expenseManager.getProjectedSpending(DETAIL_MONTH)).thenReturn(75.0);
+        when(expenseManager.getTotalPendingPayments(DETAIL_MONTH)).thenReturn(BigDecimal.valueOf(20));
+        when(expenseManager.getFixedBudget(DETAIL_MONTH)).thenReturn(BigDecimal.valueOf(100));
+        when(expenseManager.getLeisureBudget(DETAIL_MONTH)).thenReturn(BigDecimal.valueOf(50));
+        when(expenseManager.getSavingBudget(DETAIL_MONTH)).thenReturn(BigDecimal.valueOf(25));
+        when(expenseManager.getProjectedSpending(DETAIL_MONTH)).thenReturn(BigDecimal.valueOf(75));
         when(recurringPaymentService.getPullableTemplates()).thenReturn(List.of());
         when(recurringPaymentService.getPullableTemplatesByType()).thenReturn(Map.of());
         when(categoryService.listActive()).thenReturn(List.of("Food", "Bills"));

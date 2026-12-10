@@ -2,6 +2,7 @@ package org.roly.personalaccountant.domain.model.dto;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,7 +17,7 @@ class IncomeTest {
     void shouldRejectSourceLongerThan255Characters() {
         String source = "a".repeat(256);
 
-        assertThatThrownBy(() -> new Income(null, source, DATE, 10.0))
+        assertThatThrownBy(() -> new Income(null, source, DATE, BigDecimal.valueOf(10)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -24,7 +25,7 @@ class IncomeTest {
     @NullAndEmptySource
     @ValueSource(strings = "   ")
     void shouldRejectInvalidSource(String source) {
-        assertThatThrownBy(() -> new Income(null, source, DATE, 10.0))
+        assertThatThrownBy(() -> new Income(null, source, DATE, BigDecimal.valueOf(10)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

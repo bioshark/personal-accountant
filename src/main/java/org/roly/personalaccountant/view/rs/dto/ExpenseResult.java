@@ -1,5 +1,6 @@
 package org.roly.personalaccountant.view.rs.dto;
 
-public record ExpenseResult(String expenseName, double profit) {
+import java.math.BigDecimal;
 
+public record ExpenseResult(String expenseName, BigDecimal profit) {
 }

@@ -1,6 +1,7 @@
 package org.roly.personalaccountant.view.web;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.support.RequestContextUtils;
 
@@ -75,10 +77,10 @@ public class ExpenseWebController {
         model.addAttribute("fixedBudget", expenseManager.getFixedBudget(yearMonth));
         model.addAttribute("leisureBudget", expenseManager.getLeisureBudget(yearMonth));
         model.addAttribute("savingBudget", expenseManager.getSavingBudget(yearMonth));
-        double projectedSpendings = expenseManager.getProjectedSpending(yearMonth);
-        double totalIncome = expense.getStatistics().getCashTotal();
+        BigDecimal projectedSpendings = expenseManager.getProjectedSpending(yearMonth);
+        BigDecimal totalIncome = expense.getStatistics().getCashTotal();
         model.addAttribute("projectedSpendings", projectedSpendings);
-        model.addAttribute("projectedCashLeft", totalIncome - projectedSpendings);
+        model.addAttribute("projectedCashLeft", totalIncome.subtract(projectedSpendings));
         model.addAttribute("recurringTemplates", recurringPaymentService.getPullableTemplates());
         model.addAttribute("recurringByType", recurringPaymentService.getPullableTemplatesByType());
         model.addAttribute("defaultDate", defaultDateFor(expense));
@@ -93,6 +95,12 @@ public class ExpenseWebController {
     @ExceptionHandler(MonthClosedException.class)
     public String handleMonthClosed(MonthClosedException e, HttpServletRequest request) {
         RequestContextUtils.getOutputFlashMap(request).put(ERROR, e.getMessage());
+        return redirectBack(request.getHeader("Referer"));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public String handleTypeMismatch(MethodArgumentTypeMismatchException e, HttpServletRequest request) {
+        RequestContextUtils.getOutputFlashMap(request).put(ERROR, "Invalid value for parameter " + e.getName());
         return redirectBack(request.getHeader("Referer"));
     }
 
@@ -114,7 +122,7 @@ public class ExpenseWebController {
 
     @PostMapping("/month/addincome")
     public String addIncome(@RequestParam String source, @RequestParam LocalDate date,
-            @RequestParam double value, @RequestHeader(value = "Referer", required = false) String referer,
+            @RequestParam BigDecimal value, @RequestHeader(value = "Referer", required = false) String referer,
             RedirectAttributes redirectAttributes) {
         try {
             MonthlyExpenseEntity entity = expenseManager.addIncome(new Income(null, source, date, value));
@@ -144,7 +152,7 @@ public class ExpenseWebController {
     public String editIncome(@PathVariable Long incomeId,
             @RequestParam String source,
             @RequestParam LocalDate date,
-            @RequestParam double value,
+            @RequestParam BigDecimal value,
             @RequestHeader(value = "Referer", required = false) String referer,
             RedirectAttributes redirectAttributes) {
         YearMonth ym;
@@ -182,7 +190,7 @@ public class ExpenseWebController {
 
     @PostMapping("/month/addpayment")
     public String addPayment(@RequestParam String description, @RequestParam String category,
-            @RequestParam PaymentType type, @RequestParam double amount, @RequestParam LocalDate date,
+            @RequestParam PaymentType type, @RequestParam BigDecimal amount, @RequestParam LocalDate date,
             @RequestHeader(value = "Referer", required = false) String referer,
             RedirectAttributes redirectAttributes) {
         try {
@@ -213,7 +221,7 @@ public class ExpenseWebController {
     @PostMapping("/month/editpayment/{paymentId}")
     public String editPayment(@PathVariable Long paymentId, @RequestParam String description,
             @RequestParam String category, @RequestParam PaymentType type,
-            @RequestParam double amount, @RequestParam LocalDate date,
+            @RequestParam BigDecimal amount, @RequestParam LocalDate date,
             @RequestHeader(value = "Referer", required = false) String referer,
             RedirectAttributes redirectAttributes) {
         try {
@@ -273,7 +281,7 @@ public class ExpenseWebController {
     @PostMapping("/month/adjustbudget/{yearMonth}")
     public String adjustBudget(@PathVariable YearMonth yearMonth,
             @RequestParam PaymentType type,
-            @RequestParam double value,
+            @RequestParam BigDecimal value,
             RedirectAttributes redirectAttributes) {
         try {
             expenseManager.adjustBudget(yearMonth, type, value);
@@ -337,7 +345,7 @@ public class ExpenseWebController {
 
     @PostMapping("/month/paypending/{pendingId}")
     public String payPendingPayment(@PathVariable Long pendingId, @RequestParam LocalDate date,
-            @RequestParam double amount, @RequestHeader(value = "Referer", required = false) String referer,
+            @RequestParam BigDecimal amount, @RequestHeader(value = "Referer", required = false) String referer,
             RedirectAttributes redirectAttributes) {
         try {
             MonthlyExpenseEntity entity = expenseManager.payPendingPayment(pendingId, date, amount);

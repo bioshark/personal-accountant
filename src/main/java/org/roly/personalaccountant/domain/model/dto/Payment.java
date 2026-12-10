@@ -1,9 +1,10 @@
 package org.roly.personalaccountant.domain.model.dto;
 
 import static org.roly.personalaccountant.utils.Utils.map;
-import static org.roly.personalaccountant.utils.Utils.validateNumberFields;
+import static org.roly.personalaccountant.utils.Utils.normalizeMoney;
 import static org.roly.personalaccountant.utils.Utils.validateStringFields;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 public record Payment(
@@ -11,12 +12,12 @@ public record Payment(
         String description,
         String category,
         PaymentType type,
-        Double amount,
+        BigDecimal amount,
         LocalDate date
 ) implements BaseTransaction {
 
     public Payment {
-        validateNumberFields("amount", amount);
+        amount = normalizeMoney(amount);
         validateStringFields(map("description", description, "category", category));
     }
 

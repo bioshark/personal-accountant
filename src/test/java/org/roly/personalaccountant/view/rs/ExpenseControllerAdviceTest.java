@@ -47,4 +47,16 @@ class ExpenseControllerAdviceTest {
         mockMvc.perform(post(REMOVE_SAVING).param("id", "42"))
                 .andExpect(status().isConflict());
     }
+
+    @Test
+    void shouldReturnBadRequestWhenAmountIsNotANumber() throws Exception {
+        mockMvc.perform(post("/v1/accountant/expenses/addpayment")
+                        .param("description", "Lunch")
+                        .param("category", "Food")
+                        .param("type", "DAILY")
+                        .param("amount", "NaN")
+                        .param("date", "2026-10-10"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Invalid value for parameter amount"));
+    }
 }

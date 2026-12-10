@@ -1,15 +1,18 @@
 package org.roly.personalaccountant.view.web;
 
+import java.math.BigDecimal;
 import org.roly.personalaccountant.domain.model.dto.Payment.PaymentType;
 import org.roly.personalaccountant.domain.model.services.CategoryService;
 import org.roly.personalaccountant.domain.model.services.RecurringPaymentService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -27,6 +30,12 @@ public class RecurringPaymentWebController {
         this.categoryService = categoryService;
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public String handleTypeMismatch(MethodArgumentTypeMismatchException e, RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute(ERROR, "Invalid value for parameter " + e.getName());
+        return REDIRECT_RECURRING;
+    }
+
     @GetMapping("/recurring")
     public String listTemplates(Model model) {
         model.addAttribute("templates", recurringPaymentService.getAllTemplates());
@@ -37,7 +46,7 @@ public class RecurringPaymentWebController {
     }
 
     @PostMapping("/recurring/add")
-    public String addTemplate(@RequestParam String name, @RequestParam double defaultAmount,
+    public String addTemplate(@RequestParam String name, @RequestParam BigDecimal defaultAmount,
             @RequestParam String category, @RequestParam PaymentType type, RedirectAttributes redirectAttributes) {
         try {
             recurringPaymentService.addTemplate(name, defaultAmount, category, type);
@@ -49,7 +58,7 @@ public class RecurringPaymentWebController {
     }
 
     @PostMapping("/recurring/edit/{id}")
-    public String editTemplate(@PathVariable Long id, @RequestParam String name, @RequestParam double defaultAmount,
+    public String editTemplate(@PathVariable Long id, @RequestParam String name, @RequestParam BigDecimal defaultAmount,
             @RequestParam String category, @RequestParam PaymentType type, RedirectAttributes redirectAttributes) {
         try {
             recurringPaymentService.editTemplate(id, name, defaultAmount, category, type);

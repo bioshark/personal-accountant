@@ -4,6 +4,7 @@ import static org.roly.personalaccountant.utils.StructuredLoggerHelper.ACTION_1_
 import static org.roly.personalaccountant.utils.StructuredLoggerHelper.action;
 import static org.roly.personalaccountant.utils.StructuredLoggerHelper.key;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -24,12 +25,12 @@ public class OverallSumsTracker implements Listener<BaseTransaction> {
     private double unallocatedPercentage = MAX_PERCENTAGE;
     private final Saving defaultSaving = new Saving(null, "Unallocated", unallocatedPercentage);
     private final Percentages percentages = new Percentages();
-    private double cashTotal;
-    private double cashLeft;
-    private double fixedExpenseTotal;
-    private double dailyExpenseTotal;
-    private double leisureExpenseTotal;
-    private double savingExpenseTotal;
+    private BigDecimal cashTotal = BigDecimal.ZERO;
+    private BigDecimal cashLeft = BigDecimal.ZERO;
+    private BigDecimal fixedExpenseTotal = BigDecimal.ZERO;
+    private BigDecimal dailyExpenseTotal = BigDecimal.ZERO;
+    private BigDecimal leisureExpenseTotal = BigDecimal.ZERO;
+    private BigDecimal savingExpenseTotal = BigDecimal.ZERO;
 
     public OverallSumsTracker(Set<LocalDate> days) {
         days.forEach(day -> dailyPayments.put(day, new DailyStatistics(day)));
@@ -38,26 +39,26 @@ public class OverallSumsTracker implements Listener<BaseTransaction> {
 
     @Override
     public void onAdd(BaseTransaction transaction) {
-        var cashLeftTemp = cashLeft;
-        var cashTotalTemp = cashTotal;
+        BigDecimal cashLeftTemp = cashLeft;
+        BigDecimal cashTotalTemp = cashTotal;
 
         try {
             switch (transaction) {
                 case Payment payment -> {
-                    cashLeft -= payment.amount();
+                    cashLeft = cashLeft.subtract(payment.amount());
                     switch (payment.type()) {
-                        case FIXED -> fixedExpenseTotal += payment.amount();
+                        case FIXED -> fixedExpenseTotal = fixedExpenseTotal.add(payment.amount());
                         case DAILY -> {
                             dailyPayments.get(payment.date()).addDailyExpenditure(payment.amount());
-                            dailyExpenseTotal += payment.amount();
+                            dailyExpenseTotal = dailyExpenseTotal.add(payment.amount());
                         }
-                        case LEISURE -> leisureExpenseTotal += payment.amount();
-                        case SAVING -> savingExpenseTotal += payment.amount();
+                        case LEISURE -> leisureExpenseTotal = leisureExpenseTotal.add(payment.amount());
+                        case SAVING -> savingExpenseTotal = savingExpenseTotal.add(payment.amount());
                     }
                 }
                 case Income income -> {
-                    cashTotal += income.value();
-                    cashLeft += income.value();
+                    cashTotal = cashTotal.add(income.value());
+                    cashLeft = cashLeft.add(income.value());
                 }
                 default -> LOGGER.error(ACTION_1_PARAMS, action("Transaction is of wrong type"), key(transaction));
             }
@@ -74,55 +75,56 @@ public class OverallSumsTracker implements Listener<BaseTransaction> {
         double corePercentage = 0.0;
         double wantPercentage = 0.0;
         double savePercentage = 0.0;
-        if (cashTotal > 0) {
-            corePercentage = getCoreTotal() / cashTotal * 100;
-            wantPercentage = getWantTotal() / cashTotal * 100;
-            savePercentage = getSaveTotal() / cashTotal * 100;
+        if (cashTotal.signum() > 0) {
+            double total = cashTotal.doubleValue();
+            corePercentage = getCoreTotal().doubleValue() / total * 100;
+            wantPercentage = getWantTotal().doubleValue() / total * 100;
+            savePercentage = getSaveTotal().doubleValue() / total * 100;
         }
         percentages.setCorePercentage(corePercentage);
         percentages.setWantPercentage(wantPercentage);
         percentages.setSavePercentage(savePercentage);
     }
 
-    public double getCoreTotal() {
-        return dailyExpenseTotal + fixedExpenseTotal;
+    public BigDecimal getCoreTotal() {
+        return dailyExpenseTotal.add(fixedExpenseTotal);
     }
 
-    public double getWantTotal() {
+    public BigDecimal getWantTotal() {
         return getLeisureExpenseTotal();
     }
 
-    public double getSaveTotal() {
-        return savingExpenseTotal + cashLeft;
+    public BigDecimal getSaveTotal() {
+        return savingExpenseTotal.add(cashLeft);
     }
 
-    private void adjustSavings(double cashLeft) {
+    private void adjustSavings(BigDecimal cashLeft) {
         for (Saving saving : savings) {
             saving.calculateValue(cashLeft);
         }
     }
 
-    public double getCashTotal() {
+    public BigDecimal getCashTotal() {
         return cashTotal;
     }
 
-    public double getCashLeft() {
+    public BigDecimal getCashLeft() {
         return cashLeft;
     }
 
-    public double getFixedExpenseTotal() {
+    public BigDecimal getFixedExpenseTotal() {
         return fixedExpenseTotal;
     }
 
-    public double getDailyExpenseTotal() {
+    public BigDecimal getDailyExpenseTotal() {
         return dailyExpenseTotal;
     }
 
-    public double getLeisureExpenseTotal() {
+    public BigDecimal getLeisureExpenseTotal() {
         return leisureExpenseTotal;
     }
 
-    public double getSavingExpenseTotal() {
+    public BigDecimal getSavingExpenseTotal() {
         return savingExpenseTotal;
     }
 
@@ -149,7 +151,7 @@ public class OverallSumsTracker implements Listener<BaseTransaction> {
         }
         double allPercentagesWithoutTheChangedOne = this.savings.stream()
                 .filter(s -> !s.equals(this.defaultSaving))
-                .filter(s ->  s.getId() != savingId)
+                .filter(s -> s.getId() != savingId)
                 .mapToDouble(Saving::getPercentage)
                 .sum();
         if (allPercentagesWithoutTheChangedOne + percentage > MAX_PERCENTAGE) {
@@ -181,16 +183,16 @@ public class OverallSumsTracker implements Listener<BaseTransaction> {
         return percentages;
     }
 
-    public double getTotalDailyAllocation() {
+    public BigDecimal getTotalDailyAllocation() {
         return dailyPayments.values().stream()
-                .mapToDouble(DailyStatistics::getDailyMaxAllocation)
-                .sum();
+                .map(DailyStatistics::getDailyMaxAllocation)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    public double getTotalDailyDiff() {
+    public BigDecimal getTotalDailyDiff() {
         return dailyPayments.values().stream()
-                .mapToDouble(DailyStatistics::getDailyDifference)
-                .sum();
+                .map(DailyStatistics::getDailyDifference)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     private Saving getSaving(long savingId) {
@@ -199,6 +201,5 @@ public class OverallSumsTracker implements Listener<BaseTransaction> {
                 .filter(s -> s.getId() == savingId)
                 .findFirst()
                 .orElse(null);
-
     }
 }

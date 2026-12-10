@@ -1,5 +1,6 @@
 package org.roly.personalaccountant.view.rs.controller;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
@@ -63,7 +64,7 @@ public class ExpenseController {
     @PostMapping("/addIncome")
     public ResponseEntity<Void> addIncome(@RequestParam("source") String source,
             @RequestParam("date") LocalDate date,
-            @RequestParam("value") double value) {
+            @RequestParam("value") BigDecimal value) {
         MonthlyExpenseEntity monthlyExpenseEntity = expenseManager.addIncome(new Income(null, source, date, value));
         if (monthlyExpenseEntity != null) {
             return ResponseEntity.ok().build();
@@ -74,7 +75,7 @@ public class ExpenseController {
     @PostMapping("/removeIncome")
     public ResponseEntity<Void> removeIncome(@RequestParam("source") String source,
             @RequestParam("date") LocalDate date,
-            @RequestParam("value") double value) {
+            @RequestParam("value") BigDecimal value) {
         MonthlyExpenseEntity monthlyExpenseEntity = expenseManager.removeIncome(new Income(null, source, date, value));
         if (monthlyExpenseEntity != null) {
             return ResponseEntity.ok().build();
@@ -86,7 +87,7 @@ public class ExpenseController {
     public ResponseEntity<Void> editIncome(@RequestParam("id") Long id,
             @RequestParam("source") String source,
             @RequestParam("date") LocalDate date,
-            @RequestParam("value") double value) {
+            @RequestParam("value") BigDecimal value) {
         MonthlyExpenseEntity monthlyExpenseEntity = expenseManager.editIncome(id, source, date, value);
         if (monthlyExpenseEntity != null) {
             return ResponseEntity.ok().build();
@@ -99,7 +100,7 @@ public class ExpenseController {
     public ResponseEntity<Void> addPayment(@RequestParam("description") String description,
             @RequestParam("category") String category,
             @RequestParam("type") PaymentType type,
-            @RequestParam("amount") double amount,
+            @RequestParam("amount") BigDecimal amount,
             @RequestParam("date") LocalDate date) {
         MonthlyExpenseEntity monthlyExpenseEntity = expenseManager.addPayment(new Payment(null, description, category, type, amount, date));
         if (monthlyExpenseEntity != null) {
@@ -112,7 +113,7 @@ public class ExpenseController {
     public ResponseEntity<Void> removePayment(@RequestParam("description") String description,
             @RequestParam("category") String category,
             @RequestParam("type") PaymentType type,
-            @RequestParam("amount") double amount,
+            @RequestParam("amount") BigDecimal amount,
             @RequestParam("date") LocalDate date) {
         MonthlyExpenseEntity monthlyExpenseEntity = expenseManager.removePayment(new Payment(null, description, category, type, amount, date));
         if (monthlyExpenseEntity != null) {
@@ -126,7 +127,7 @@ public class ExpenseController {
             @RequestParam("description") String description,
             @RequestParam("category") String category,
             @RequestParam("type") PaymentType type,
-            @RequestParam("amount") double amount,
+            @RequestParam("amount") BigDecimal amount,
             @RequestParam("date") LocalDate date) {
         MonthlyExpenseEntity monthlyExpenseEntity = expenseManager.editPayment(id, description, date, amount, type, category);
         if (monthlyExpenseEntity != null) {

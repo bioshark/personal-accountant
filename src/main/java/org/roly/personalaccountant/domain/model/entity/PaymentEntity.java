@@ -1,5 +1,7 @@
 package org.roly.personalaccountant.domain.model.entity;
 
+import static org.roly.personalaccountant.utils.Utils.normalizeMoney;
+
 import jakarta.persistence.CheckConstraint;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,6 +11,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.roly.personalaccountant.domain.model.dto.Payment.PaymentType;
 
@@ -29,12 +32,14 @@ public class PaymentEntity {
     @Column(
             name = "amount",
             nullable = false,
+            precision = 19,
+            scale = 2,
             check = @CheckConstraint(
                     name = "chk_payment_amount_non_negative",
                     constraint = "amount >= 0"
             )
     )
-    private Double amount;
+    private BigDecimal amount;
     private LocalDate date;
 
     @ManyToOne
@@ -43,7 +48,7 @@ public class PaymentEntity {
     protected PaymentEntity() {
     }
 
-    public PaymentEntity(String description, String category, PaymentType type, Double amount, LocalDate date) {
+    public PaymentEntity(String description, String category, PaymentType type, BigDecimal amount, LocalDate date) {
         this.description = description;
         this.category = category;
         this.type = type;
@@ -83,11 +88,11 @@ public class PaymentEntity {
         this.type = type;
     }
 
-    public Double getAmount() {
+    public BigDecimal getAmount() {
         return amount;
     }
 
-    public void setAmount(Double amount) {
+    public void setAmount(BigDecimal amount) {
         this.amount = validateAmount(amount);
     }
 
@@ -107,10 +112,7 @@ public class PaymentEntity {
         this.monthlyExpense = monthlyExpense;
     }
 
-    private double validateAmount(double amount) {
-        if (!Double.isFinite(amount) || amount < 0) {
-            throw new IllegalArgumentException("Can't use a negative amount: " + amount);
-        }
-        return amount;
+    private BigDecimal validateAmount(BigDecimal amount) {
+        return normalizeMoney(amount);
     }
 }

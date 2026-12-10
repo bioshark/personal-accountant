@@ -2,6 +2,7 @@ package org.roly.personalaccountant.domain.model.dto;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,17 +20,14 @@ class DailyStatisticsTest {
 
     @Test
     void shouldReturnZeroWhenDayNotDone() {
-        double dailyDifference = dailyStatistics.getDailyDifference();
-
-        assertThat(dailyDifference).isZero();
+        assertThat(dailyStatistics.getDailyDifference()).isZero();
     }
 
     @Test
     void shouldReturnReturnAllocationWhenDayDone() {
         dailyStatistics.setDayDone(true);
-        double dailyDifference = dailyStatistics.getDailyDifference();
 
-        assertThat(dailyDifference).isEqualTo(10);
+        assertThat(dailyStatistics.getDailyDifference()).isEqualByComparingTo(BigDecimal.TEN);
     }
 
     @Test
@@ -48,29 +46,29 @@ class DailyStatisticsTest {
     @Test
     void shouldReturnAllocationMinusExpenditureWhenDayDone() {
         dailyStatistics.setDayDone(true);
-        dailyStatistics.addDailyExpenditure(4);
+        dailyStatistics.addDailyExpenditure(BigDecimal.valueOf(4));
 
-        assertThat(dailyStatistics.getDailyDifference()).isEqualTo(6);
+        assertThat(dailyStatistics.getDailyDifference()).isEqualByComparingTo(BigDecimal.valueOf(6));
     }
 
     @Test
     void shouldReturnDefaultAllocationOnWeekday() {
-        assertThat(dailyStatistics.getDailyMaxAllocation()).isEqualTo(10);
+        assertThat(dailyStatistics.getDailyMaxAllocation()).isEqualByComparingTo(BigDecimal.TEN);
     }
 
     @Test
     void shouldReturnHigherAllocationOnSaturday() {
         dailyStatistics = new DailyStatistics(TEST_DATE.plusDays(2));
 
-        assertThat(dailyStatistics.getDailyMaxAllocation()).isEqualTo(100);
+        assertThat(dailyStatistics.getDailyMaxAllocation()).isEqualByComparingTo(BigDecimal.valueOf(100));
     }
 
     @Test
     void shouldAccumulateDailyExpenditure() {
-        dailyStatistics.addDailyExpenditure(3);
-        dailyStatistics.addDailyExpenditure(2);
+        dailyStatistics.addDailyExpenditure(BigDecimal.valueOf(3));
+        dailyStatistics.addDailyExpenditure(BigDecimal.valueOf(2));
 
-        assertThat(dailyStatistics.getDailyTotalExpenditure()).isEqualTo(5);
+        assertThat(dailyStatistics.getDailyTotalExpenditure()).isEqualByComparingTo(BigDecimal.valueOf(5));
     }
 
     @Test
@@ -89,14 +87,13 @@ class DailyStatisticsTest {
 
     @Test
     void shouldReturnAllocationForGivenDate() {
-        assertThat(DailyStatistics.allocationFor(TEST_DATE)).isEqualTo(10);
-        assertThat(DailyStatistics.allocationFor(TEST_DATE.plusDays(2))).isEqualTo(100);
+        assertThat(DailyStatistics.allocationFor(TEST_DATE)).isEqualByComparingTo(BigDecimal.TEN);
+        assertThat(DailyStatistics.allocationFor(TEST_DATE.plusDays(2))).isEqualByComparingTo(BigDecimal.valueOf(100));
     }
 
     @Test
     void shouldSumTotalAllocationAcrossRange() {
-        assertThat(DailyStatistics.totalAllocation(TEST_DATE, TEST_DATE)).isEqualTo(10);
-        // 2026-01-01 (Thu) .. 2026-01-07 (Wed): six weekdays (10 each) + one Saturday (100)
-        assertThat(DailyStatistics.totalAllocation(TEST_DATE, TEST_DATE.plusDays(6))).isEqualTo(160);
+        assertThat(DailyStatistics.totalAllocation(TEST_DATE, TEST_DATE)).isEqualByComparingTo(BigDecimal.TEN);
+        assertThat(DailyStatistics.totalAllocation(TEST_DATE, TEST_DATE.plusDays(6))).isEqualByComparingTo(BigDecimal.valueOf(160));
     }
 }

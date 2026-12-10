@@ -2,13 +2,13 @@ package org.roly.personalaccountant.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.roly.personalaccountant.domain.model.dto.Payment.PaymentType.DAILY;
 import static org.roly.personalaccountant.domain.model.dto.Payment.PaymentType.FIXED;
 import static org.roly.personalaccountant.domain.model.dto.Payment.PaymentType.LEISURE;
 import static org.roly.personalaccountant.domain.model.dto.Payment.PaymentType.SAVING;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.YearMonth;
@@ -22,6 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.roly.personalaccountant.domain.model.dto.DailyStatistics;
 import org.roly.personalaccountant.domain.model.dto.Income;
@@ -40,8 +41,8 @@ class ExpenseManagerTest {
 
     private static final LocalDate START_DATE = LocalDate.of(2025, Month.MAY, 27);
     private static final LocalDate END_DATE = LocalDate.of(2025, Month.JUNE, 27);
-    public static final Income INVALID_INCOME = new Income(null, "salariu", START_DATE.minusDays(1), 1122.0d);
-    public static final Income WAGE_INCOME = new Income(null, "Wage", START_DATE.plusDays(1), 1122.0d);
+    public static final Income INVALID_INCOME = new Income(null, "salariu", START_DATE.minusDays(1), BigDecimal.valueOf(1122.0));
+    public static final Income WAGE_INCOME = new Income(null, "Wage", START_DATE.plusDays(1), BigDecimal.valueOf(1122.0));
     private static final LocalDate PAYMENT_DATE = LocalDate.of(2025, Month.JUNE, 10);
     private static final YearMonth EXPENSE_MONTH = YearMonth.of(2025, Month.JUNE);
     private static final String EXPENSE_MONTH_NAME = "June 2025";
@@ -49,9 +50,9 @@ class ExpenseManagerTest {
     private static final String MEDIA = "media";
     private static final LocalDate NEXT_START_DATE = LocalDate.of(2025, Month.JUNE, 28);
     private static final YearMonth NEXT_MONTH = YearMonth.of(2025, Month.JULY);
-    private static final RecurringPaymentTemplate RENT = new RecurringPaymentTemplate("Rent", 900, "House", FIXED);
-    private static final RecurringPaymentTemplate ETF = new RecurringPaymentTemplate("ETF", 200, "Etf", SAVING);
-    private static final RecurringPaymentTemplate LUNCH = new RecurringPaymentTemplate("Lunch", 10, FOOD, DAILY);
+    private static final RecurringPaymentTemplate RENT = new RecurringPaymentTemplate("Rent", BigDecimal.valueOf(900), "House", FIXED);
+    private static final RecurringPaymentTemplate ETF = new RecurringPaymentTemplate("ETF", BigDecimal.valueOf(200), "Etf", SAVING);
+    private static final RecurringPaymentTemplate LUNCH = new RecurringPaymentTemplate("Lunch", BigDecimal.valueOf(10), FOOD, DAILY);
     
     @Autowired
     private ExpenseManager manager;
@@ -77,33 +78,33 @@ class ExpenseManagerTest {
 
     @Test
     void shouldAddPaymentToExpense() {
-        Payment payment = new Payment(null, FOOD, FOOD, FIXED, 11.3d, PAYMENT_DATE);
+        Payment payment = new Payment(null, FOOD, FOOD, FIXED, BigDecimal.valueOf(11.3), PAYMENT_DATE);
 
         manager.addPayment(payment);
 
         assertThat(manager.getExpense(EXPENSE_MONTH).getPayments().get(PAYMENT_DATE))
                 .anyMatch(p -> ((Payment) p).description().equals(payment.description())
                         && ((Payment) p).amount().equals(payment.amount()));
-        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getCashLeft()).isEqualTo(-1 * payment.amount());
-        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getFixedExpenseTotal()).isEqualTo(payment.amount());
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getCashLeft()).isEqualByComparingTo(payment.amount().negate());
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getFixedExpenseTotal()).isEqualByComparingTo(payment.amount());
     }
 
     @Test
     void shouldNotAddPaymentToFixedExpense() {
-        Payment payment = new Payment(null, FOOD, MEDIA, LEISURE, 11.3d, PAYMENT_DATE);
+        Payment payment = new Payment(null, FOOD, MEDIA, LEISURE, BigDecimal.valueOf(11.3), PAYMENT_DATE);
 
         manager.addPayment(payment);
 
         assertThat(manager.getExpense(EXPENSE_MONTH).getPayments().get(PAYMENT_DATE))
                 .anyMatch(p -> ((Payment) p).description().equals(payment.description())
                         && ((Payment) p).amount().equals(payment.amount()));
-        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getCashLeft()).isEqualTo(-1 * payment.amount());
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getCashLeft()).isEqualByComparingTo(payment.amount().negate());
         assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getFixedExpenseTotal()).isZero();
     }
 
     @Test
     void shouldNotAddPaymentToNonExistentExpenseDay() {
-        Payment payment = new Payment(null, FOOD, FOOD, DAILY, 11.3d, PAYMENT_DATE.minusDays(100));
+        Payment payment = new Payment(null, FOOD, FOOD, DAILY, BigDecimal.valueOf(11.3), PAYMENT_DATE.minusDays(100));
 
         assertThrows(IllegalArgumentException.class, () -> manager.addPayment(payment));
     }
@@ -113,13 +114,13 @@ class ExpenseManagerTest {
         MonthlyExpenseEntity monthlyExpenseEntity = manager.addIncome(WAGE_INCOME);
 
         assertThat(monthlyExpenseEntity).isNotNull();
-        assertThat(monthlyExpenseEntity.getIncomes().getFirst().getValue()).isEqualTo(WAGE_INCOME.value());
+        assertThat(monthlyExpenseEntity.getIncomes().getFirst().getValue()).isEqualByComparingTo(WAGE_INCOME.value());
         assertThat(manager.getExpense(EXPENSE_MONTH).getIncomes())
                 .anyMatch(i -> ((Income) i).source().equals(WAGE_INCOME.source())
                         && ((Income) i).date().equals(WAGE_INCOME.date())
-                        && ((Income) i).value() == WAGE_INCOME.value());
-        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getCashTotal()).isEqualTo(WAGE_INCOME.value());
-        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getCashLeft()).isEqualTo(WAGE_INCOME.value());
+                        && ((Income) i).value().compareTo(WAGE_INCOME.value()) == 0);
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getCashTotal()).isEqualByComparingTo(WAGE_INCOME.value());
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getCashLeft()).isEqualByComparingTo(WAGE_INCOME.value());
     }
 
     @Test
@@ -135,7 +136,7 @@ class ExpenseManagerTest {
 
     @Test
     void shouldAddPaymentOnStartDateBoundary() {
-        Payment payment = new Payment(null, FOOD, FOOD, FIXED, 5.0d, START_DATE);
+        Payment payment = new Payment(null, FOOD, FOOD, FIXED, BigDecimal.valueOf(5.0), START_DATE);
 
         manager.addPayment(payment);
 
@@ -146,7 +147,7 @@ class ExpenseManagerTest {
     @Test
     void shouldAddPaymentOnEndDateBoundary() {
         LocalDate endDate = LocalDate.of(2025, Month.JUNE, 27);
-        Payment payment = new Payment(null, FOOD, FOOD, FIXED, 5.0d, endDate);
+        Payment payment = new Payment(null, FOOD, FOOD, FIXED, BigDecimal.valueOf(5.0), endDate);
 
         manager.addPayment(payment);
 
@@ -223,51 +224,51 @@ class ExpenseManagerTest {
 
     @Test
     void shouldProjectFullDailyAllocationForFreshMonth() {
-        assertThat(manager.getProjectedSpending(EXPENSE_MONTH)).isCloseTo(DailyStatistics.totalAllocation(START_DATE, END_DATE), within(0.001));
+        assertThat(manager.getProjectedSpending(EXPENSE_MONTH)).isEqualByComparingTo(DailyStatistics.totalAllocation(START_DATE, END_DATE));
     }
 
     @Test
     void shouldProjectBudgetWhenUnderSpent() {
-        manager.adjustBudget(EXPENSE_MONTH, FIXED, 300);
-        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, 100d, PAYMENT_DATE));
+        manager.adjustBudget(EXPENSE_MONTH, FIXED, BigDecimal.valueOf(300));
+        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, BigDecimal.valueOf(100), PAYMENT_DATE));
 
-        assertThat(manager.getProjectedSpending(EXPENSE_MONTH)).isCloseTo(300 + fullDailyAllocation(), within(0.001));
+        assertThat(manager.getProjectedSpending(EXPENSE_MONTH)).isEqualByComparingTo(BigDecimal.valueOf(300).add(fullDailyAllocation()));
     }
 
     @Test
     void shouldProjectSpentWhenOverSpent() {
-        manager.adjustBudget(EXPENSE_MONTH, FIXED, 300);
-        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, 400d, PAYMENT_DATE));
+        manager.adjustBudget(EXPENSE_MONTH, FIXED, BigDecimal.valueOf(300));
+        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, BigDecimal.valueOf(400), PAYMENT_DATE));
 
-        assertThat(manager.getProjectedSpending(EXPENSE_MONTH)).isCloseTo(400 + fullDailyAllocation(), within(0.001));
+        assertThat(manager.getProjectedSpending(EXPENSE_MONTH)).isEqualByComparingTo(BigDecimal.valueOf(400).add(fullDailyAllocation()));
     }
 
     @Test
     void shouldProjectActualDailySpendForDoneDay() {
-        manager.addPayment(new Payment(null, FOOD, FOOD, DAILY, 4d, PAYMENT_DATE));
+        manager.addPayment(new Payment(null, FOOD, FOOD, DAILY, BigDecimal.valueOf(4), PAYMENT_DATE));
         manager.toggleDayDone(PAYMENT_DATE);
 
-        double unusedAllocation = DailyStatistics.allocationFor(PAYMENT_DATE) - 4d;
-        assertThat(manager.getProjectedSpending(EXPENSE_MONTH)).isCloseTo(fullDailyAllocation() - unusedAllocation, within(0.001));
+        BigDecimal unusedAllocation = DailyStatistics.allocationFor(PAYMENT_DATE).subtract(BigDecimal.valueOf(4));
+        assertThat(manager.getProjectedSpending(EXPENSE_MONTH)).isEqualByComparingTo(fullDailyAllocation().subtract(unusedAllocation));
     }
 
     @Test
     void shouldConvergeToActualCashLeftWhenBudgetsSpentAndAllDaysDone() {
         manager.addIncome(WAGE_INCOME);
-        manager.adjustBudget(EXPENSE_MONTH, FIXED, 300);
-        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, 300d, PAYMENT_DATE));
-        manager.addPayment(new Payment(null, FOOD, FOOD, DAILY, 25d, PAYMENT_DATE));
+        manager.adjustBudget(EXPENSE_MONTH, FIXED, BigDecimal.valueOf(300));
+        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, BigDecimal.valueOf(300), PAYMENT_DATE));
+        manager.addPayment(new Payment(null, FOOD, FOOD, DAILY, BigDecimal.valueOf(25), PAYMENT_DATE));
         for (LocalDate day = START_DATE; !day.isAfter(END_DATE); day = day.plusDays(1)) {
             manager.toggleDayDone(day);
         }
 
         var statistics = manager.getExpense(EXPENSE_MONTH).getStatistics();
-        double projectedCashLeft = statistics.getCashTotal() - manager.getProjectedSpending(EXPENSE_MONTH);
+        BigDecimal projectedCashLeft = statistics.getCashTotal().subtract(manager.getProjectedSpending(EXPENSE_MONTH));
 
-        assertThat(projectedCashLeft).isCloseTo(statistics.getCashLeft(), within(0.001));
+        assertThat(projectedCashLeft).isEqualByComparingTo(statistics.getCashLeft());
     }
 
-    private static double fullDailyAllocation() {
+    private static BigDecimal fullDailyAllocation() {
         return DailyStatistics.totalAllocation(START_DATE, END_DATE);
     }
 
@@ -284,14 +285,14 @@ class ExpenseManagerTest {
         manager.toggleMonthDone(EXPENSE_MONTH);
         manager.toggleMonthDone(EXPENSE_MONTH);
 
-        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, 5.0d, PAYMENT_DATE));
+        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, BigDecimal.valueOf(5.0), PAYMENT_DATE));
 
-        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getFixedExpenseTotal()).isEqualTo(5.0d);
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getFixedExpenseTotal()).isEqualByComparingTo(BigDecimal.valueOf(5.0));
     }
 
     @Test
     void shouldRemoveStoredPaymentMatchingAllFields() {
-        Payment payment = new Payment(11L, FOOD, FOOD, FIXED, 11.3d, PAYMENT_DATE);
+        Payment payment = new Payment(11L, FOOD, FOOD, FIXED, BigDecimal.valueOf(11.3), PAYMENT_DATE);
         manager.addPayment(payment);
 
         manager.removePayment(payment);
@@ -302,11 +303,11 @@ class ExpenseManagerTest {
 
     @Test
     void shouldRejectRemovingPaymentThatDoesNotMatchAnyStoredPayment() {
-        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, 11.3d, PAYMENT_DATE));
-        Payment differentAmount = new Payment(null, FOOD, FOOD, FIXED, 12.0d, PAYMENT_DATE);
+        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, BigDecimal.valueOf(11.3), PAYMENT_DATE));
+        Payment differentAmount = new Payment(null, FOOD, FOOD, FIXED, BigDecimal.valueOf(12.0), PAYMENT_DATE);
 
         assertThatThrownBy(() -> manager.removePayment(differentAmount)).isInstanceOf(IllegalArgumentException.class);
-        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getFixedExpenseTotal()).isEqualTo(11.3d);
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getFixedExpenseTotal()).isEqualByComparingTo(BigDecimal.valueOf(11.3));
     }
 
     @Test
@@ -344,7 +345,7 @@ class ExpenseManagerTest {
         LocalDate outside = END_DATE.plusDays(1);
 
         String source = WAGE_INCOME.source();
-        double value = WAGE_INCOME.value();
+        BigDecimal value = WAGE_INCOME.value();
         assertThatThrownBy(() -> manager.editIncome(incomeId, source, outside, value))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(manager.getExpense(EXPENSE_MONTH).getIncomes())
@@ -364,19 +365,21 @@ class ExpenseManagerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(doubles = {-1.0, Double.NaN, Double.POSITIVE_INFINITY})
-    void shouldRejectEditingPaymentToInvalidAmount(double amount) {
-        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, 11.3d, PAYMENT_DATE));
+    @NullSource
+    @ValueSource(strings = {"-1", "-0.01"})
+    void shouldRejectEditingPaymentToInvalidAmount(BigDecimal amount) {
+        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, BigDecimal.valueOf(11.3), PAYMENT_DATE));
         Long paymentId = ((Payment) manager.getExpense(EXPENSE_MONTH).getPayments().get(PAYMENT_DATE).getFirst()).id();
 
         assertThatThrownBy(() -> manager.editPayment(paymentId, FOOD, PAYMENT_DATE, amount, FIXED, FOOD)).isInstanceOf(
                 IllegalArgumentException.class);
-        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getFixedExpenseTotal()).isEqualTo(11.3d);
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getFixedExpenseTotal()).isEqualByComparingTo(BigDecimal.valueOf(11.3));
     }
 
     @ParameterizedTest
-    @ValueSource(doubles = {-1.0, Double.NaN, Double.POSITIVE_INFINITY})
-    void shouldRejectPayingPendingPaymentWithInvalidAmount(double amount) {
+    @NullSource
+    @ValueSource(strings = {"-1", "-0.01"})
+    void shouldRejectPayingPendingPaymentWithInvalidAmount(BigDecimal amount) {
         manager.pullTemplatesIntoMonth(EXPENSE_MONTH, List.of(RENT));
         Long pendingId = manager.getPendingPayments(EXPENSE_MONTH).getFirst().getId();
 
@@ -414,7 +417,7 @@ class ExpenseManagerTest {
     void shouldRejectEditingPaymentToBlankDescriptionAndKeepStoredPayment(String description) {
         Long paymentId = storedPaymentId();
 
-        assertThatThrownBy(() -> manager.editPayment(paymentId, description, PAYMENT_DATE, 11.3d, FIXED, FOOD))
+        assertThatThrownBy(() -> manager.editPayment(paymentId, description, PAYMENT_DATE, BigDecimal.valueOf(11.3), FIXED, FOOD))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(storedPayment().description()).isEqualTo(FOOD);
     }
@@ -425,7 +428,7 @@ class ExpenseManagerTest {
     void shouldRejectEditingPaymentToBlankCategoryAndKeepStoredPayment(String category) {
         Long paymentId = storedPaymentId();
 
-        assertThatThrownBy(() -> manager.editPayment(paymentId, FOOD, PAYMENT_DATE, 11.3d, FIXED, category))
+        assertThatThrownBy(() -> manager.editPayment(paymentId, FOOD, PAYMENT_DATE, BigDecimal.valueOf(11.3), FIXED, category))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(storedPayment().category()).isEqualTo(FOOD);
     }
@@ -435,7 +438,7 @@ class ExpenseManagerTest {
         Long paymentId = storedPaymentId();
         String description = "a".repeat(256);
 
-        assertThatThrownBy(() -> manager.editPayment(paymentId, description, PAYMENT_DATE, 11.3d, FIXED, FOOD))
+        assertThatThrownBy(() -> manager.editPayment(paymentId, description, PAYMENT_DATE, BigDecimal.valueOf(11.3), FIXED, FOOD))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(storedPayment().description()).isEqualTo(FOOD);
     }
@@ -577,14 +580,14 @@ class ExpenseManagerTest {
     @Test
     void shouldRejectSkippingPendingPaymentAfterBudgetOverwrite() {
         manager.pullTemplatesIntoMonth(EXPENSE_MONTH, List.of(RENT));
-        manager.adjustBudget(EXPENSE_MONTH, FIXED, 100);
+        manager.adjustBudget(EXPENSE_MONTH, FIXED, BigDecimal.valueOf(100));
         Long pendingId = manager.getPendingPayments(EXPENSE_MONTH).getFirst().getId();
 
         assertThatThrownBy(() -> manager.removePendingPayment(pendingId))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("negative");
         assertThat(manager.getPendingPayments(EXPENSE_MONTH)).hasSize(1);
-        assertThat(manager.getFixedBudget(EXPENSE_MONTH)).isEqualTo(100);
+        assertThat(manager.getFixedBudget(EXPENSE_MONTH)).isEqualByComparingTo(BigDecimal.valueOf(100));
     }
 
     @Test
@@ -593,7 +596,7 @@ class ExpenseManagerTest {
         manager.pullTemplatesIntoMonth(EXPENSE_MONTH, List.of(RENT));
 
         assertThat(manager.getPendingPayments(EXPENSE_MONTH)).extracting(PendingPaymentEntity::getName).containsExactly("Rent", "Rent");
-        assertThat(manager.getFixedBudget(EXPENSE_MONTH)).isEqualTo(1800.0);
+        assertThat(manager.getFixedBudget(EXPENSE_MONTH)).isEqualByComparingTo(BigDecimal.valueOf(1800));
     }
 
     @ParameterizedTest
@@ -607,16 +610,16 @@ class ExpenseManagerTest {
     private static Stream<Named<Consumer<ExpenseManager>>> unknownIdLookups() {
         long unknownId = 999_999L;
         return Stream.of(
-                Named.of("editPayment", m -> m.editPayment(unknownId, FOOD, PAYMENT_DATE, 1.0, FIXED, FOOD)),
+                Named.of("editPayment", m -> m.editPayment(unknownId, FOOD, PAYMENT_DATE, BigDecimal.valueOf(1), FIXED, FOOD)),
                 Named.of("removeIncomeById", m -> m.removeIncomeById(unknownId)),
-                Named.of("editIncome", m -> m.editIncome(unknownId, "Wage", PAYMENT_DATE, 1.0)),
+                Named.of("editIncome", m -> m.editIncome(unknownId, "Wage", PAYMENT_DATE, BigDecimal.valueOf(1))),
                 Named.of("removeSavingById", m -> m.removeSavingById(unknownId)),
-                Named.of("payPendingPayment", m -> m.payPendingPayment(unknownId, PAYMENT_DATE, 1.0)),
+                Named.of("payPendingPayment", m -> m.payPendingPayment(unknownId, PAYMENT_DATE, BigDecimal.valueOf(1))),
                 Named.of("removePendingPayment", m -> m.removePendingPayment(unknownId)));
     }
 
     private Long storedPaymentId() {
-        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, 11.3d, PAYMENT_DATE));
+        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, BigDecimal.valueOf(11.3), PAYMENT_DATE));
         return storedPayment().id();
     }
 
@@ -644,8 +647,8 @@ class ExpenseManagerTest {
         manager.addNewMonthlyExpense(null, NEXT_START_DATE, null, List.of(RENT, ETF));
 
         assertThat(manager.getPendingPayments(NEXT_MONTH)).extracting(PendingPaymentEntity::getName).containsExactlyInAnyOrder("Rent", "ETF");
-        assertThat(manager.getFixedBudget(NEXT_MONTH)).isEqualTo(900.0d);
-        assertThat(manager.getSavingBudget(NEXT_MONTH)).isEqualTo(200.0d);
+        assertThat(manager.getFixedBudget(NEXT_MONTH)).isEqualByComparingTo(BigDecimal.valueOf(900));
+        assertThat(manager.getSavingBudget(NEXT_MONTH)).isEqualByComparingTo(BigDecimal.valueOf(200));
     }
 
     @Test
@@ -670,18 +673,18 @@ class ExpenseManagerTest {
 
     private static Stream<Named<Consumer<ExpenseManager>>> monthMutations() {
         return Stream.of(
-                Named.of("addPayment", m -> m.addPayment(new Payment(null, FOOD, FOOD, FIXED, 5.0d, PAYMENT_DATE))),
+                Named.of("addPayment", m -> m.addPayment(new Payment(null, FOOD, FOOD, FIXED, BigDecimal.valueOf(5.0), PAYMENT_DATE))),
                 Named.of("addIncome", m -> m.addIncome(WAGE_INCOME)),
                 Named.of("toggleDayDone", m -> m.toggleDayDone(PAYMENT_DATE)),
                 Named.of("addSaving", m -> m.addSaving(EXPENSE_MONTH, "Emergency", 10)),
-                Named.of("adjustBudget", m -> m.adjustBudget(EXPENSE_MONTH, FIXED, 100)),
+                Named.of("adjustBudget", m -> m.adjustBudget(EXPENSE_MONTH, FIXED, BigDecimal.valueOf(100))),
                 Named.of("pullTemplatesIntoMonth", m -> m.pullTemplatesIntoMonth(EXPENSE_MONTH, List.of())),
                 Named.of("editMonth", m -> m.editMonth(EXPENSE_MONTH, EXPENSE_MONTH_NAME, START_DATE, null)));
     }
 
     @Test
     void shouldRejectEditingMonthWhenPaymentFallsOutsideNewRange() {
-        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, 10.0, PAYMENT_DATE));
+        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, BigDecimal.valueOf(10), PAYMENT_DATE));
 
         assertThatThrownBy(() -> manager.editMonth(EXPENSE_MONTH, EXPENSE_MONTH_NAME, PAYMENT_DATE.plusDays(1), END_DATE))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -718,28 +721,28 @@ class ExpenseManagerTest {
     void shouldEditPaymentByIdOnEndDateBoundary() {
         Long paymentId = storedPaymentId();
 
-        manager.editPayment(paymentId, "Updated", END_DATE, 20.0, LEISURE, MEDIA);
+        manager.editPayment(paymentId, "Updated", END_DATE, BigDecimal.valueOf(20), LEISURE, MEDIA);
 
         Payment payment = (Payment) manager.getExpense(EXPENSE_MONTH).getPayments().get(END_DATE).getFirst();
         assertThat(payment.description()).isEqualTo("Updated");
         assertThat(payment.category()).isEqualTo(MEDIA);
         assertThat(payment.type()).isEqualTo(LEISURE);
-        assertThat(payment.amount()).isEqualTo(20.0);
+        assertThat(payment.amount()).isEqualByComparingTo(BigDecimal.valueOf(20));
         assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getFixedExpenseTotal()).isZero();
-        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getLeisureExpenseTotal()).isEqualTo(20.0);
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getLeisureExpenseTotal()).isEqualByComparingTo(BigDecimal.valueOf(20));
     }
 
     @Test
     void shouldEditIncomeByIdOnStartDateBoundary() {
         Long incomeId = manager.addIncome(WAGE_INCOME).getIncomes().getFirst().getId();
 
-        manager.editIncome(incomeId, "Updated wage", START_DATE, 1500.0);
+        manager.editIncome(incomeId, "Updated wage", START_DATE, BigDecimal.valueOf(1500));
 
         Income income = (Income) manager.getExpense(EXPENSE_MONTH).getIncomes().getFirst();
         assertThat(income.source()).isEqualTo("Updated wage");
         assertThat(income.date()).isEqualTo(START_DATE);
-        assertThat(income.value()).isEqualTo(1500.0);
-        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getCashTotal()).isEqualTo(1500.0);
+        assertThat(income.value()).isEqualByComparingTo(BigDecimal.valueOf(1500));
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getCashTotal()).isEqualByComparingTo(BigDecimal.valueOf(1500));
     }
 
     @Test
@@ -762,14 +765,15 @@ class ExpenseManagerTest {
         Long pendingId = manager.getPendingPayments(EXPENSE_MONTH).getFirst().getId();
         manager.toggleMonthDone(EXPENSE_MONTH);
 
-        assertThatThrownBy(() -> manager.editPayment(paymentId, "Updated", PAYMENT_DATE, 20.0, FIXED, FOOD))
+        assertThatThrownBy(() -> manager.editPayment(paymentId, "Updated", PAYMENT_DATE, BigDecimal.valueOf(20), FIXED, FOOD))
                 .isInstanceOf(MonthClosedException.class);
         assertThatThrownBy(() -> manager.removePaymentById(paymentId)).isInstanceOf(MonthClosedException.class);
-        assertThatThrownBy(() -> manager.editIncome(incomeId, "Updated", PAYMENT_DATE, 20.0)).isInstanceOf(MonthClosedException.class);
+        assertThatThrownBy(() -> manager.editIncome(incomeId, "Updated", PAYMENT_DATE, BigDecimal.valueOf(20))).isInstanceOf(
+                MonthClosedException.class);
         assertThatThrownBy(() -> manager.removeIncomeById(incomeId)).isInstanceOf(MonthClosedException.class);
         assertThatThrownBy(() -> manager.editSaving(savingId, "Updated", 20.0)).isInstanceOf(MonthClosedException.class);
         assertThatThrownBy(() -> manager.removeSavingById(savingId)).isInstanceOf(MonthClosedException.class);
-        assertThatThrownBy(() -> manager.payPendingPayment(pendingId, PAYMENT_DATE, 20.0)).isInstanceOf(MonthClosedException.class);
+        assertThatThrownBy(() -> manager.payPendingPayment(pendingId, PAYMENT_DATE, BigDecimal.valueOf(20))).isInstanceOf(MonthClosedException.class);
         assertThatThrownBy(() -> manager.removePendingPayment(pendingId)).isInstanceOf(MonthClosedException.class);
     }
 
@@ -789,7 +793,7 @@ class ExpenseManagerTest {
         manager.addSaving(EXPENSE_MONTH, "Emergency", 25.0);
 
         assertThat(savingNamed("Emergency").getPercentage()).isEqualTo(25.0);
-        assertThat(savingNamed("Emergency").getValue()).isEqualTo(280.5);
+        assertThat(savingNamed("Emergency").getValue()).isEqualByComparingTo(BigDecimal.valueOf(280.5));
         assertThat(savingNamed("Unallocated").getPercentage()).isEqualTo(75.0);
     }
 
@@ -815,7 +819,7 @@ class ExpenseManagerTest {
         assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getSavings()).extracting(Saving::getName)
                 .containsExactly("Unallocated");
         assertThat(savingNamed("Unallocated").getPercentage()).isEqualTo(100.0);
-        assertThat(savingNamed("Unallocated").getValue()).isEqualTo(WAGE_INCOME.value());
+        assertThat(savingNamed("Unallocated").getValue()).isEqualByComparingTo(WAGE_INCOME.value());
     }
 
     @Test
@@ -823,51 +827,51 @@ class ExpenseManagerTest {
         manager.pullTemplatesIntoMonth(EXPENSE_MONTH, List.of(RENT));
         Long pendingId = manager.getPendingPayments(EXPENSE_MONTH).getFirst().getId();
 
-        manager.payPendingPayment(pendingId, END_DATE, 850.0);
+        manager.payPendingPayment(pendingId, END_DATE, BigDecimal.valueOf(850));
 
         assertThat(manager.getPendingPayments(EXPENSE_MONTH)).isEmpty();
         assertThat(manager.getTotalPendingPayments(EXPENSE_MONTH)).isZero();
-        assertThat(manager.getFixedBudget(EXPENSE_MONTH)).isEqualTo(900.0);
+        assertThat(manager.getFixedBudget(EXPENSE_MONTH)).isEqualByComparingTo(BigDecimal.valueOf(900));
         assertThat(manager.getExpense(EXPENSE_MONTH).getPayments().get(END_DATE))
                 .anyMatch(transaction -> ((Payment) transaction).description().equals("Rent")
-                        && ((Payment) transaction).amount() == 850.0);
+                        && ((Payment) transaction).amount().compareTo(BigDecimal.valueOf(850)) == 0);
     }
 
     @Test
     void shouldCalculateTotalPendingPaymentsAfterPayAndSkip() {
         manager.pullTemplatesIntoMonth(EXPENSE_MONTH, List.of(RENT, ETF));
-        assertThat(manager.getTotalPendingPayments(EXPENSE_MONTH)).isEqualTo(1100.0);
+        assertThat(manager.getTotalPendingPayments(EXPENSE_MONTH)).isEqualByComparingTo(BigDecimal.valueOf(1100));
 
         Long rentId = manager.getPendingPayments(EXPENSE_MONTH).stream()
                 .filter(pending -> pending.getName().equals("Rent"))
                 .findFirst().orElseThrow().getId();
         manager.removePendingPayment(rentId);
-        assertThat(manager.getTotalPendingPayments(EXPENSE_MONTH)).isEqualTo(200.0);
+        assertThat(manager.getTotalPendingPayments(EXPENSE_MONTH)).isEqualByComparingTo(BigDecimal.valueOf(200));
 
         Long etfId = manager.getPendingPayments(EXPENSE_MONTH).getFirst().getId();
-        manager.payPendingPayment(etfId, END_DATE, 200.0);
+        manager.payPendingPayment(etfId, END_DATE, BigDecimal.valueOf(200));
         assertThat(manager.getTotalPendingPayments(EXPENSE_MONTH)).isZero();
     }
 
     @Test
     void shouldAdjustFixedBudgetAndReadItBack() {
-        manager.adjustBudget(EXPENSE_MONTH, FIXED, 123.45);
+        manager.adjustBudget(EXPENSE_MONTH, FIXED, BigDecimal.valueOf(123.45));
 
-        assertThat(manager.getFixedBudget(EXPENSE_MONTH)).isEqualTo(123.45);
+        assertThat(manager.getFixedBudget(EXPENSE_MONTH)).isEqualByComparingTo(BigDecimal.valueOf(123.45));
     }
 
     @Test
     void shouldAdjustLeisureBudgetAndReadItBack() {
-        manager.adjustBudget(EXPENSE_MONTH, LEISURE, 123.45);
+        manager.adjustBudget(EXPENSE_MONTH, LEISURE, BigDecimal.valueOf(123.45));
 
-        assertThat(manager.getLeisureBudget(EXPENSE_MONTH)).isEqualTo(123.45);
+        assertThat(manager.getLeisureBudget(EXPENSE_MONTH)).isEqualByComparingTo(BigDecimal.valueOf(123.45));
     }
 
     @Test
     void shouldAdjustSavingBudgetAndReadItBack() {
-        manager.adjustBudget(EXPENSE_MONTH, SAVING, 123.45);
+        manager.adjustBudget(EXPENSE_MONTH, SAVING, BigDecimal.valueOf(123.45));
 
-        assertThat(manager.getSavingBudget(EXPENSE_MONTH)).isEqualTo(123.45);
+        assertThat(manager.getSavingBudget(EXPENSE_MONTH)).isEqualByComparingTo(BigDecimal.valueOf(123.45));
     }
 
 }
