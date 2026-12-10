@@ -17,11 +17,6 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 
 ## 2. Tests
 
-- [ ] **Web MVC behaviour is barely tested.**
-    - Missing in `ExpenseWebController`: `detail` model (`projectedCashLeft`, `categories`, `defaultDate` clamping); `adjustBudget` with
-      DAILY; `addIfAbsent` called on add/edit payment; out-of-range dates and unknown ids flash an error and redirect; `toggleMonthDone`
-      redirect and unknown month; closed month flashes the error and the page hides mutation controls.
-    - Missing in `RecurringPaymentWebController`: `categories`/`templateTypes` model, `addIfAbsent`, rejected input flashes an error.
 - [ ] **REST endpoints are barely tested.**
     - Missing: `deleteExpense` success/not found; income, payment and saving add/remove/edit.
 - [ ] **Service gaps.**
