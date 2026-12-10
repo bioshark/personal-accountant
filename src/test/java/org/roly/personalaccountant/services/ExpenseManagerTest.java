@@ -678,4 +678,196 @@ class ExpenseManagerTest {
                 Named.of("pullTemplatesIntoMonth", m -> m.pullTemplatesIntoMonth(EXPENSE_MONTH, List.of())),
                 Named.of("editMonth", m -> m.editMonth(EXPENSE_MONTH, EXPENSE_MONTH_NAME, START_DATE, null)));
     }
+
+    @Test
+    void shouldRejectEditingMonthWhenPaymentFallsOutsideNewRange() {
+        manager.addPayment(new Payment(null, FOOD, FOOD, FIXED, 10.0, PAYMENT_DATE));
+
+        assertThatThrownBy(() -> manager.editMonth(EXPENSE_MONTH, EXPENSE_MONTH_NAME, PAYMENT_DATE.plusDays(1), END_DATE))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("payment");
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStartDate()).isEqualTo(START_DATE);
+        assertThat(manager.getExpense(EXPENSE_MONTH).getPayments().get(PAYMENT_DATE)).hasSize(1);
+    }
+
+    @Test
+    void shouldRejectCreatingDuplicateMonth() {
+        assertThatThrownBy(() -> manager.addNewMonthlyExpense(null, START_DATE, END_DATE, List.of()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("already exists");
+        assertThat(manager.getExpenses()).containsOnlyKeys(EXPENSE_MONTH);
+    }
+
+    @Test
+    void shouldDeleteExistingMonth() {
+        assertThat(manager.deleteMonthlyExpense(EXPENSE_MONTH)).isTrue();
+
+        assertThat(manager.getExpense(EXPENSE_MONTH)).isNull();
+        assertThat(manager.getExpenses()).isEmpty();
+    }
+
+    @Test
+    void shouldReturnFalseWhenDeletingUnknownMonth() {
+        YearMonth unknownMonth = YearMonth.of(2030, Month.JANUARY);
+
+        assertThat(manager.deleteMonthlyExpense(unknownMonth)).isFalse();
+        assertThat(manager.getExpense(EXPENSE_MONTH)).isNotNull();
+    }
+
+    @Test
+    void shouldEditPaymentByIdOnEndDateBoundary() {
+        Long paymentId = storedPaymentId();
+
+        manager.editPayment(paymentId, "Updated", END_DATE, 20.0, LEISURE, MEDIA);
+
+        Payment payment = (Payment) manager.getExpense(EXPENSE_MONTH).getPayments().get(END_DATE).getFirst();
+        assertThat(payment.description()).isEqualTo("Updated");
+        assertThat(payment.category()).isEqualTo(MEDIA);
+        assertThat(payment.type()).isEqualTo(LEISURE);
+        assertThat(payment.amount()).isEqualTo(20.0);
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getFixedExpenseTotal()).isZero();
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getLeisureExpenseTotal()).isEqualTo(20.0);
+    }
+
+    @Test
+    void shouldEditIncomeByIdOnStartDateBoundary() {
+        Long incomeId = manager.addIncome(WAGE_INCOME).getIncomes().getFirst().getId();
+
+        manager.editIncome(incomeId, "Updated wage", START_DATE, 1500.0);
+
+        Income income = (Income) manager.getExpense(EXPENSE_MONTH).getIncomes().getFirst();
+        assertThat(income.source()).isEqualTo("Updated wage");
+        assertThat(income.date()).isEqualTo(START_DATE);
+        assertThat(income.value()).isEqualTo(1500.0);
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getCashTotal()).isEqualTo(1500.0);
+    }
+
+    @Test
+    void shouldRemoveIncomeByMatchingFields() {
+        manager.addIncome(WAGE_INCOME);
+
+        manager.removeIncome(new Income(null, WAGE_INCOME.source(), WAGE_INCOME.date(), WAGE_INCOME.value()));
+
+        assertThat(manager.getExpense(EXPENSE_MONTH).getIncomes()).isEmpty();
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getCashTotal()).isZero();
+    }
+
+    @Test
+    void shouldRejectByIdMutationsWhileMonthIsDone() {
+        Long paymentId = storedPaymentId();
+        Long incomeId = manager.addIncome(WAGE_INCOME).getIncomes().getFirst().getId();
+        manager.addSaving(EXPENSE_MONTH, "Emergency", 10);
+        Long savingId = savingIdNamed("Emergency");
+        manager.pullTemplatesIntoMonth(EXPENSE_MONTH, List.of(RENT));
+        Long pendingId = manager.getPendingPayments(EXPENSE_MONTH).getFirst().getId();
+        manager.toggleMonthDone(EXPENSE_MONTH);
+
+        assertThatThrownBy(() -> manager.editPayment(paymentId, "Updated", PAYMENT_DATE, 20.0, FIXED, FOOD))
+                .isInstanceOf(MonthClosedException.class);
+        assertThatThrownBy(() -> manager.removePaymentById(paymentId)).isInstanceOf(MonthClosedException.class);
+        assertThatThrownBy(() -> manager.editIncome(incomeId, "Updated", PAYMENT_DATE, 20.0)).isInstanceOf(MonthClosedException.class);
+        assertThatThrownBy(() -> manager.removeIncomeById(incomeId)).isInstanceOf(MonthClosedException.class);
+        assertThatThrownBy(() -> manager.editSaving(savingId, "Updated", 20.0)).isInstanceOf(MonthClosedException.class);
+        assertThatThrownBy(() -> manager.removeSavingById(savingId)).isInstanceOf(MonthClosedException.class);
+        assertThatThrownBy(() -> manager.payPendingPayment(pendingId, PAYMENT_DATE, 20.0)).isInstanceOf(MonthClosedException.class);
+        assertThatThrownBy(() -> manager.removePendingPayment(pendingId)).isInstanceOf(MonthClosedException.class);
+    }
+
+    @Test
+    void shouldPersistDayDoneStateWhenMarkedAndUnmarked() {
+        manager.toggleDayDone(PAYMENT_DATE);
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getDailyPayments().get(PAYMENT_DATE).isDayDone()).isTrue();
+
+        manager.toggleDayDone(PAYMENT_DATE);
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getDailyPayments().get(PAYMENT_DATE).isDayDone()).isFalse();
+    }
+
+    @Test
+    void shouldAddSavingAndCalculateItsValue() {
+        manager.addIncome(WAGE_INCOME);
+
+        manager.addSaving(EXPENSE_MONTH, "Emergency", 25.0);
+
+        assertThat(savingNamed("Emergency").getPercentage()).isEqualTo(25.0);
+        assertThat(savingNamed("Emergency").getValue()).isEqualTo(280.5);
+        assertThat(savingNamed("Unallocated").getPercentage()).isEqualTo(75.0);
+    }
+
+    @Test
+    void shouldRejectAddingSavingWhenSharesExceed100Percent() {
+        manager.addSaving(EXPENSE_MONTH, "Emergency", 60.0);
+
+        assertThatThrownBy(() -> manager.addSaving(EXPENSE_MONTH, "Holiday", 50.0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getSavings()).extracting(Saving::getName)
+                .containsExactlyInAnyOrder("Emergency", "Unallocated");
+        assertThat(savingNamed("Unallocated").getPercentage()).isEqualTo(40.0);
+    }
+
+    @Test
+    void shouldRemoveSavingAndRestoreUnallocatedValue() {
+        manager.addIncome(WAGE_INCOME);
+        manager.addSaving(EXPENSE_MONTH, "Emergency", 25.0);
+        Long savingId = savingIdNamed("Emergency");
+
+        manager.removeSavingById(savingId);
+
+        assertThat(manager.getExpense(EXPENSE_MONTH).getStatistics().getSavings()).extracting(Saving::getName)
+                .containsExactly("Unallocated");
+        assertThat(savingNamed("Unallocated").getPercentage()).isEqualTo(100.0);
+        assertThat(savingNamed("Unallocated").getValue()).isEqualTo(WAGE_INCOME.value());
+    }
+
+    @Test
+    void shouldPayPendingPaymentAndClearPendingTotal() {
+        manager.pullTemplatesIntoMonth(EXPENSE_MONTH, List.of(RENT));
+        Long pendingId = manager.getPendingPayments(EXPENSE_MONTH).getFirst().getId();
+
+        manager.payPendingPayment(pendingId, END_DATE, 850.0);
+
+        assertThat(manager.getPendingPayments(EXPENSE_MONTH)).isEmpty();
+        assertThat(manager.getTotalPendingPayments(EXPENSE_MONTH)).isZero();
+        assertThat(manager.getFixedBudget(EXPENSE_MONTH)).isEqualTo(900.0);
+        assertThat(manager.getExpense(EXPENSE_MONTH).getPayments().get(END_DATE))
+                .anyMatch(transaction -> ((Payment) transaction).description().equals("Rent")
+                        && ((Payment) transaction).amount() == 850.0);
+    }
+
+    @Test
+    void shouldCalculateTotalPendingPaymentsAfterPayAndSkip() {
+        manager.pullTemplatesIntoMonth(EXPENSE_MONTH, List.of(RENT, ETF));
+        assertThat(manager.getTotalPendingPayments(EXPENSE_MONTH)).isEqualTo(1100.0);
+
+        Long rentId = manager.getPendingPayments(EXPENSE_MONTH).stream()
+                .filter(pending -> pending.getName().equals("Rent"))
+                .findFirst().orElseThrow().getId();
+        manager.removePendingPayment(rentId);
+        assertThat(manager.getTotalPendingPayments(EXPENSE_MONTH)).isEqualTo(200.0);
+
+        Long etfId = manager.getPendingPayments(EXPENSE_MONTH).getFirst().getId();
+        manager.payPendingPayment(etfId, END_DATE, 200.0);
+        assertThat(manager.getTotalPendingPayments(EXPENSE_MONTH)).isZero();
+    }
+
+    @Test
+    void shouldAdjustFixedBudgetAndReadItBack() {
+        manager.adjustBudget(EXPENSE_MONTH, FIXED, 123.45);
+
+        assertThat(manager.getFixedBudget(EXPENSE_MONTH)).isEqualTo(123.45);
+    }
+
+    @Test
+    void shouldAdjustLeisureBudgetAndReadItBack() {
+        manager.adjustBudget(EXPENSE_MONTH, LEISURE, 123.45);
+
+        assertThat(manager.getLeisureBudget(EXPENSE_MONTH)).isEqualTo(123.45);
+    }
+
+    @Test
+    void shouldAdjustSavingBudgetAndReadItBack() {
+        manager.adjustBudget(EXPENSE_MONTH, SAVING, 123.45);
+
+        assertThat(manager.getSavingBudget(EXPENSE_MONTH)).isEqualTo(123.45);
+    }
+
 }

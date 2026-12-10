@@ -135,4 +135,48 @@ class RecurringPaymentServiceTest {
 
         assertThat(repository.findById(id)).get().extracting(RecurringPaymentTemplate::getDefaultAmount).isEqualTo(12.0);
     }
+
+    @Test
+    void shouldAddTemplateAndListAllFields() {
+        RecurringPaymentTemplate template = service.addTemplate("Rent", 900, "House", FIXED);
+
+        assertThat(service.getAllTemplates()).singleElement().satisfies(stored -> {
+            assertThat(stored.getId()).isEqualTo(template.getId());
+            assertThat(stored.getName()).isEqualTo("Rent");
+            assertThat(stored.getDefaultAmount()).isEqualTo(900.0);
+            assertThat(stored.getCategory()).isEqualTo("House");
+            assertThat(stored.getType()).isEqualTo(FIXED);
+        });
+    }
+
+    @Test
+    void shouldEditTemplateFields() {
+        Long id = service.addTemplate("Rent", 900, "House", FIXED).getId();
+
+        service.editTemplate(id, "Mortgage", 950, "Home", FIXED);
+
+        assertThat(service.getAllTemplates()).singleElement().satisfies(stored -> {
+            assertThat(stored.getName()).isEqualTo("Mortgage");
+            assertThat(stored.getDefaultAmount()).isEqualTo(950.0);
+            assertThat(stored.getCategory()).isEqualTo("Home");
+            assertThat(stored.getType()).isEqualTo(FIXED);
+        });
+    }
+
+    @Test
+    void shouldRejectEditingUnknownTemplate() {
+        assertThatThrownBy(() -> service.editTemplate(999_999L, "Rent", 900, "House", FIXED))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Template not found");
+        assertThat(service.getAllTemplates()).isEmpty();
+    }
+
+    @Test
+    void shouldDeleteTemplate() {
+        Long id = service.addTemplate("Rent", 900, "House", FIXED).getId();
+
+        service.deleteTemplate(id);
+
+        assertThat(service.getAllTemplates()).isEmpty();
+    }
 }

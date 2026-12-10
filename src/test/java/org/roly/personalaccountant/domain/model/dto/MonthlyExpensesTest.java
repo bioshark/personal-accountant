@@ -3,8 +3,10 @@ package org.roly.personalaccountant.domain.model.dto;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.roly.personalaccountant.domain.model.dto.Payment.PaymentType.FIXED;
+import static org.roly.personalaccountant.domain.model.dto.Payment.PaymentType.LEISURE;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import org.junit.jupiter.api.Test;
 
 class MonthlyExpensesTest {
@@ -52,4 +54,40 @@ class MonthlyExpensesTest {
                 .hasMessageContaining(END_DATE.plusDays(1).toString());
         assertThat(month.getStatistics().getFixedExpenseTotal()).isZero();
     }
+
+    @Test
+    void shouldComputeYearMonthAndReturnInclusiveEndDate() {
+        MonthlyExpenses month = new MonthlyExpenses(null, START_DATE, END_DATE);
+
+        assertThat(month.getYearMonth()).isEqualTo(YearMonth.of(2025, 6));
+        assertThat(month.getEndDate()).isEqualTo(END_DATE);
+    }
+
+    @Test
+    void shouldGroupPaymentsByCategoryForType() {
+        MonthlyExpenses month = new MonthlyExpenses(null, START_DATE, END_DATE);
+        Payment foodOne = new Payment(null, "Lunch", "Food", FIXED, 10.0, START_DATE);
+        Payment foodTwo = new Payment(null, "Dinner", "Food", FIXED, 15.0, END_DATE);
+        Payment media = new Payment(null, "Movie", "Media", FIXED, 7.0, START_DATE);
+        Payment leisureFood = new Payment(null, "Game", "Food", LEISURE, 20.0, END_DATE);
+        month.addPayment(foodOne);
+        month.addPayment(foodTwo);
+        month.addPayment(media);
+        month.addPayment(leisureFood);
+
+        assertThat(month.getPaymentsTypePerCategory(FIXED)).containsOnlyKeys("Food", "Media");
+        assertThat(month.getPaymentsTypePerCategory(FIXED).get("Food")).containsExactly(foodOne, foodTwo);
+        assertThat(month.getPaymentsTypePerCategory(FIXED).get("Media")).containsExactly(media);
+    }
+
+    @Test
+    void shouldSumPaymentsByCategoryForType() {
+        MonthlyExpenses month = new MonthlyExpenses(null, START_DATE, END_DATE);
+        month.addPayment(new Payment(null, "Lunch", "Food", FIXED, 10.0, START_DATE));
+        month.addPayment(new Payment(null, "Dinner", "Food", FIXED, 15.0, END_DATE));
+        month.addPayment(new Payment(null, "Movie", "Media", FIXED, 7.0, START_DATE));
+
+        assertThat(month.getSumsTypePerCategory(FIXED)).containsEntry("Food", 25.0).containsEntry("Media", 7.0);
+    }
+
 }

@@ -15,17 +15,6 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
     - Note: large cross-cutting change with a Flyway migration; do it after the migration tests exist. Open questions: rounding mode,
       whether daily allocations become `BigDecimal` too.
 
-## 2. Tests
-
-- [ ] **Service gaps.**
-    - `editMonth` date change success and payments-outside-range rejection; `deleteMonthlyExpense` success/unknown; duplicate month on create.
-    - Payment and income by-id remove/edit: success, unknown id, on-boundary date; `removeIncome` by fields.
-    - Closed-month lock on by-id mutations (`editPayment`, `removePaymentById`, `editIncome`, `removeIncomeById`, `editSaving`,
-      `removeSavingById`, `payPendingPayment`, `removePendingPayment`).
-    - `toggleDayDone` mark/unmark/persist; savings add/exceed/remove/values; pending pay/skip and totals; `adjustBudget` per type and getters.
-    - `RecurringPaymentService` add/edit/unknown/delete/list; `CategoryService` duplicate insert and `listActive` after add.
-    - Unit: `PaymentsGenerator.initializeEmptyMonth`; `MonthlyExpenses` `computeMonth`, `getEndDate`, per-category grouping and sums.
-
 ## 3. Persistence & architecture
 
 - [ ] **All child collections are `FetchType.EAGER`.**
