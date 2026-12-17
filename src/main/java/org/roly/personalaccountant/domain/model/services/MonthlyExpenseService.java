@@ -2,16 +2,14 @@ package org.roly.personalaccountant.domain.model.services;
 
 import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.applyTemplates;
 import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.requireOpen;
-import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHelper.toDto;
 import static org.roly.personalaccountant.utils.Utils.map;
 import static org.roly.personalaccountant.utils.Utils.validateStringFields;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+import org.roly.personalaccountant.domain.model.dto.MonthSummary;
 import org.roly.personalaccountant.domain.model.dto.MonthlyExpenses;
 import org.roly.personalaccountant.domain.model.entity.IncomeEntity;
 import org.roly.personalaccountant.domain.model.entity.MonthlyExpenseEntity;
@@ -79,6 +77,7 @@ public class MonthlyExpenseService {
         repository.save(entity);
     }
 
+    @Transactional
     public boolean deleteMonthlyExpense(YearMonth yearMonth) {
         Optional<MonthlyExpenseEntity> monthlyExpenseEntity = repository.findByYearAndMonth(yearMonth.getYear(), yearMonth.getMonthValue());
 
@@ -89,12 +88,14 @@ public class MonthlyExpenseService {
         return true;
     }
 
+    @Transactional(readOnly = true)
     public MonthlyExpenses getExpense(YearMonth yearMonth) {
         return repository.findByYearAndMonth(yearMonth.getYear(), yearMonth.getMonthValue())
                 .map(ExpenseManagerHelper::toDto)
                 .orElse(null);
     }
 
+    @Transactional
     public MonthlyExpenseEntity toggleDayDone(LocalDate date) {
         MonthlyExpenseEntity entity = helper.findExpenseForDate(date)
                 .orElseThrow(() -> new IllegalArgumentException("Can't find Expense for date " + date));
@@ -103,6 +104,7 @@ public class MonthlyExpenseService {
         return repository.save(entity);
     }
 
+    @Transactional
     public MonthlyExpenseEntity toggleMonthDone(YearMonth yearMonth) {
         MonthlyExpenseEntity entity = helper.getEntity(yearMonth)
                 .orElseThrow(() -> new IllegalArgumentException(EXPENSE_NOT_FOUND + yearMonth));
@@ -110,15 +112,12 @@ public class MonthlyExpenseService {
         return repository.save(entity);
     }
 
-    public Map<YearMonth, MonthlyExpenses> getAllExpenses() {
-        Map<YearMonth, MonthlyExpenses> result = new LinkedHashMap<>();
-        for (MonthlyExpenseEntity entity : repository.findAll()) {
-            YearMonth ym = YearMonth.of(entity.getYear(), entity.getMonth());
-            result.put(ym, toDto(entity));
-        }
-        return result;
+    @Transactional(readOnly = true)
+    public List<MonthSummary> getMonthSummaries() {
+        return repository.findMonthSummaries();
     }
 
+    @Transactional
     public void clearExpenses() {
         repository.deleteAll();
     }

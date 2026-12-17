@@ -26,6 +26,7 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.roly.personalaccountant.domain.model.dto.DailyStatistics;
 import org.roly.personalaccountant.domain.model.dto.Income;
+import org.roly.personalaccountant.domain.model.dto.MonthSummary;
 import org.roly.personalaccountant.domain.model.dto.Payment;
 import org.roly.personalaccountant.domain.model.dto.Saving;
 import org.roly.personalaccountant.domain.model.entity.MonthlyExpenseEntity;
@@ -69,11 +70,32 @@ class ExpenseManagerTest {
 
     @Test
     void shouldCreateExpense() {
-        assertThat(manager.getExpenses().values()).isNotNull();
-        assertThat(manager.getExpenses().get(EXPENSE_MONTH).getPayments()).hasSize(32);
-        assertThat(manager.getExpenses().get(EXPENSE_MONTH).getStartDate()).isEqualTo(START_DATE);
-        assertThat(manager.getExpenses().get(EXPENSE_MONTH).getYearMonth()).isEqualTo(EXPENSE_MONTH);
-        assertThat(manager.getExpenses().get(EXPENSE_MONTH).getExpenseName()).isEqualTo(EXPENSE_MONTH_NAME);
+        assertThat(manager.getMonthSummaries()).singleElement().satisfies(summary -> {
+            assertThat(summary.yearMonth()).isEqualTo(EXPENSE_MONTH);
+            assertThat(summary.startDate()).isEqualTo(START_DATE);
+            assertThat(summary.expenseName()).isEqualTo(EXPENSE_MONTH_NAME);
+        });
+        assertThat(manager.getExpense(EXPENSE_MONTH).getPayments()).hasSize(32);
+    }
+
+    @Test
+    void shouldSummariseIncomeFixedAndCashLeftPerMonthInStartDateOrder() {
+        manager.addNewMonthlyExpense(null, NEXT_START_DATE, null, List.of());
+        manager.addIncome(WAGE_INCOME);
+        manager.addPayment(new Payment(null, "Rent", "House", FIXED, BigDecimal.valueOf(500), PAYMENT_DATE));
+        manager.addPayment(new Payment(null, "Lunch", FOOD, DAILY, BigDecimal.valueOf(20.5), PAYMENT_DATE));
+
+        List<MonthSummary> summaries = manager.getMonthSummaries();
+
+        assertThat(summaries).extracting(MonthSummary::yearMonth).containsExactly(EXPENSE_MONTH, NEXT_MONTH);
+        assertThat(summaries.getFirst().cashTotal()).isEqualByComparingTo(WAGE_INCOME.value());
+        assertThat(summaries.getFirst().fixedExpenseTotal()).isEqualByComparingTo(BigDecimal.valueOf(500));
+        assertThat(summaries.getFirst().cashLeft()).isEqualByComparingTo(manager.getExpense(EXPENSE_MONTH).getStatistics().getCashLeft());
+        assertThat(summaries.getFirst().cashLeft()).isEqualByComparingTo("601.50");
+        assertThat(summaries.getLast().cashTotal()).isZero();
+        assertThat(summaries.getLast().fixedExpenseTotal()).isZero();
+        assertThat(summaries.getLast().cashLeft()).isZero();
+        assertThat(summaries.getLast().endDate()).isEqualTo(manager.getExpense(NEXT_MONTH).getEndDate());
     }
 
     @Test
@@ -114,7 +136,7 @@ class ExpenseManagerTest {
         MonthlyExpenseEntity monthlyExpenseEntity = manager.addIncome(WAGE_INCOME);
 
         assertThat(monthlyExpenseEntity).isNotNull();
-        assertThat(monthlyExpenseEntity.getIncomes().getFirst().getValue()).isEqualByComparingTo(WAGE_INCOME.value());
+        assertThat(YearMonth.of(monthlyExpenseEntity.getYear(), monthlyExpenseEntity.getMonth())).isEqualTo(EXPENSE_MONTH);
         assertThat(manager.getExpense(EXPENSE_MONTH).getIncomes())
                 .anyMatch(i -> ((Income) i).source().equals(WAGE_INCOME.source())
                         && ((Income) i).date().equals(WAGE_INCOME.date())
@@ -179,7 +201,7 @@ class ExpenseManagerTest {
     void shouldExposeDoneFlagInExpensesOverview() {
         manager.toggleMonthDone(EXPENSE_MONTH);
 
-        assertThat(manager.getExpenses().get(EXPENSE_MONTH).isDone()).isTrue();
+        assertThat(manager.getMonthSummaries()).singleElement().extracting(MonthSummary::done).isEqualTo(true);
     }
 
     @Test
@@ -317,7 +339,7 @@ class ExpenseManagerTest {
 
         assertThatThrownBy(() -> manager.addNewMonthlyExpense(null, overlappingStart, overlappingEnd, List.of()))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThat(manager.getExpenses()).containsOnlyKeys(EXPENSE_MONTH);
+        assertThat(manager.getMonthSummaries()).extracting(MonthSummary::yearMonth).containsExactly(EXPENSE_MONTH);
     }
 
     @Test
@@ -341,7 +363,7 @@ class ExpenseManagerTest {
 
     @Test
     void shouldRejectEditingIncomeDateOutsideMonth() {
-        Long incomeId = manager.addIncome(WAGE_INCOME).getIncomes().getFirst().getId();
+        Long incomeId = storedIncomeId();
         LocalDate outside = END_DATE.plusDays(1);
 
         String source = WAGE_INCOME.source();
@@ -447,7 +469,7 @@ class ExpenseManagerTest {
     @NullAndEmptySource
     @ValueSource(strings = "   ")
     void shouldRejectEditingIncomeToBlankSourceAndKeepStoredIncome(String source) {
-        Long incomeId = manager.addIncome(WAGE_INCOME).getIncomes().getFirst().getId();
+        Long incomeId = storedIncomeId();
 
         assertThatThrownBy(() -> manager.editIncome(incomeId, source, WAGE_INCOME.date(), WAGE_INCOME.value()))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -530,7 +552,7 @@ class ExpenseManagerTest {
         String name = "a".repeat(256);
 
         assertThatThrownBy(() -> manager.addNewMonthlyExpense(name, NEXT_START_DATE, null, List.of())).isInstanceOf(IllegalArgumentException.class);
-        assertThat(manager.getExpenses()).containsOnlyKeys(EXPENSE_MONTH);
+        assertThat(manager.getMonthSummaries()).extracting(MonthSummary::yearMonth).containsExactly(EXPENSE_MONTH);
     }
 
     @Test
@@ -549,7 +571,7 @@ class ExpenseManagerTest {
 
     @Test
     void shouldRemoveIncomeById() {
-        Long incomeId = manager.addIncome(WAGE_INCOME).getIncomes().getFirst().getId();
+        Long incomeId = storedIncomeId();
 
         manager.removeIncomeById(incomeId);
 
@@ -627,6 +649,11 @@ class ExpenseManagerTest {
         return (Payment) manager.getExpense(EXPENSE_MONTH).getPayments().get(PAYMENT_DATE).getFirst();
     }
 
+    private Long storedIncomeId() {
+        manager.addIncome(WAGE_INCOME);
+        return ((Income) manager.getExpense(EXPENSE_MONTH).getIncomes().getFirst()).id();
+    }
+
     private Saving savingNamed(String name) {
         return manager.getExpense(EXPENSE_MONTH).getStatistics().getSavings().stream()
                 .filter(s -> name.equals(s.getName()))
@@ -658,7 +685,7 @@ class ExpenseManagerTest {
         assertThatThrownBy(() -> manager.addNewMonthlyExpense(null, NEXT_START_DATE, null, templates))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Lunch");
-        assertThat(manager.getExpenses()).containsOnlyKeys(EXPENSE_MONTH);
+        assertThat(manager.getMonthSummaries()).extracting(MonthSummary::yearMonth).containsExactly(EXPENSE_MONTH);
     }
 
     @Test
@@ -698,7 +725,7 @@ class ExpenseManagerTest {
         assertThatThrownBy(() -> manager.addNewMonthlyExpense(null, START_DATE, END_DATE, List.of()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("already exists");
-        assertThat(manager.getExpenses()).containsOnlyKeys(EXPENSE_MONTH);
+        assertThat(manager.getMonthSummaries()).extracting(MonthSummary::yearMonth).containsExactly(EXPENSE_MONTH);
     }
 
     @Test
@@ -706,7 +733,7 @@ class ExpenseManagerTest {
         assertThat(manager.deleteMonthlyExpense(EXPENSE_MONTH)).isTrue();
 
         assertThat(manager.getExpense(EXPENSE_MONTH)).isNull();
-        assertThat(manager.getExpenses()).isEmpty();
+        assertThat(manager.getMonthSummaries()).isEmpty();
     }
 
     @Test
@@ -734,7 +761,7 @@ class ExpenseManagerTest {
 
     @Test
     void shouldEditIncomeByIdOnStartDateBoundary() {
-        Long incomeId = manager.addIncome(WAGE_INCOME).getIncomes().getFirst().getId();
+        Long incomeId = storedIncomeId();
 
         manager.editIncome(incomeId, "Updated wage", START_DATE, BigDecimal.valueOf(1500));
 
@@ -758,7 +785,7 @@ class ExpenseManagerTest {
     @Test
     void shouldRejectByIdMutationsWhileMonthIsDone() {
         Long paymentId = storedPaymentId();
-        Long incomeId = manager.addIncome(WAGE_INCOME).getIncomes().getFirst().getId();
+        Long incomeId = storedIncomeId();
         manager.addSaving(EXPENSE_MONTH, "Emergency", 10);
         Long savingId = savingIdNamed("Emergency");
         manager.pullTemplatesIntoMonth(EXPENSE_MONTH, List.of(RENT));

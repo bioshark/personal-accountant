@@ -14,6 +14,7 @@ import org.roly.personalaccountant.domain.model.entity.SavingEntity;
 import org.roly.personalaccountant.domain.repository.MonthlyExpenseRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class SavingsService {
@@ -29,6 +30,7 @@ public class SavingsService {
         this.helper = helper;
     }
 
+    @Transactional
     public MonthlyExpenseEntity addSaving(YearMonth yearMonth, String name, double percentage) {
         validateNumberFields("percentage", percentage);
         validateStringFields(map("name", name));
@@ -41,6 +43,7 @@ public class SavingsService {
         return repository.save(entity);
     }
 
+    @Transactional
     public MonthlyExpenseEntity removeSavingById(Long savingId) {
         MonthlyExpenseEntity entity = repository.findExpenseBySavingId(savingId)
                 .orElseThrow(() -> new IllegalArgumentException("Saving not found: " + savingId));
@@ -49,6 +52,7 @@ public class SavingsService {
         return repository.save(entity);
     }
 
+    @Transactional
     public MonthlyExpenseEntity editSaving(Long savingId, String name, double percentage) {
         validateNumberFields("percentage", percentage);
         validateStringFields(map("name", name));

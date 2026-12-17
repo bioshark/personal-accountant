@@ -13,6 +13,7 @@ import org.roly.personalaccountant.domain.model.entity.MonthlyExpenseEntity;
 import org.roly.personalaccountant.domain.repository.MonthlyExpenseRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class IncomeService {
@@ -28,6 +29,7 @@ public class IncomeService {
         this.helper = helper;
     }
 
+    @Transactional
     public MonthlyExpenseEntity addIncome(Income income) {
         MonthlyExpenseEntity entity = helper.findExpenseForDate(income.date())
                 .orElseThrow(() -> new IllegalArgumentException("Can't find Expense for date " + income.date()));
@@ -36,6 +38,7 @@ public class IncomeService {
         return repository.save(entity);
     }
 
+    @Transactional
     public MonthlyExpenseEntity removeIncome(Income income) {
         MonthlyExpenseEntity entity = helper.findExpenseForDate(income.date())
                 .orElseThrow(() -> new IllegalArgumentException("Can't find Expense for date " + income.date()));
@@ -44,6 +47,7 @@ public class IncomeService {
         return repository.save(entity);
     }
 
+    @Transactional
     public MonthlyExpenseEntity removeIncomeById(Long incomeId) {
         MonthlyExpenseEntity entity = repository.findExpenseByIncomeId(incomeId)
                 .orElseThrow(() -> new IllegalArgumentException(INCOME_NOT_FOUND + incomeId));
@@ -52,6 +56,7 @@ public class IncomeService {
         return repository.save(entity);
     }
 
+    @Transactional
     public MonthlyExpenseEntity editIncome(Long incomeId, String source, LocalDate date, BigDecimal value) {
         MonthlyExpenseEntity entity = repository.findExpenseByIncomeId(incomeId)
                 .orElseThrow(() -> new IllegalArgumentException(INCOME_NOT_FOUND + incomeId));

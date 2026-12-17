@@ -15,6 +15,7 @@ import org.roly.personalaccountant.domain.model.entity.PaymentEntity;
 import org.roly.personalaccountant.domain.repository.MonthlyExpenseRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PaymentService {
@@ -30,6 +31,7 @@ public class PaymentService {
         this.helper = helper;
     }
 
+    @Transactional
     public MonthlyExpenseEntity addPayment(Payment payment) {
         LocalDate paymentDate = payment.date();
         MonthlyExpenseEntity entity = helper.findExpenseForDate(paymentDate)
@@ -39,6 +41,7 @@ public class PaymentService {
         return repository.save(entity);
     }
 
+    @Transactional
     public MonthlyExpenseEntity removePayment(Payment payment) {
         LocalDate date = payment.date();
         MonthlyExpenseEntity entity = helper.findExpenseForDate(date)
@@ -52,6 +55,7 @@ public class PaymentService {
         return repository.save(entity);
     }
 
+    @Transactional
     public MonthlyExpenseEntity removePaymentById(Long paymentId) {
         MonthlyExpenseEntity entity = repository.findExpenseByPaymentId(paymentId)
                 .orElseThrow(() -> new IllegalArgumentException(PAYMENT_NOT_FOUND + paymentId));
@@ -60,6 +64,7 @@ public class PaymentService {
         return repository.save(entity);
     }
 
+    @Transactional
     public MonthlyExpenseEntity editPayment(Long paymentId, String description, LocalDate date, BigDecimal amount, PaymentType type,
             String category) {
         MonthlyExpenseEntity entity = repository.findExpenseByPaymentId(paymentId)

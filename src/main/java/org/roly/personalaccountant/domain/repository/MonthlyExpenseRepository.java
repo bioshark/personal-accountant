@@ -1,7 +1,9 @@
 package org.roly.personalaccountant.domain.repository;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
+import org.roly.personalaccountant.domain.model.dto.MonthSummary;
 import org.roly.personalaccountant.domain.model.entity.MonthlyExpenseEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -10,6 +12,17 @@ import org.springframework.data.repository.query.Param;
 public interface MonthlyExpenseRepository extends JpaRepository<MonthlyExpenseEntity, Long> {
 
     Optional<MonthlyExpenseEntity> findByYearAndMonth(int year, int month);
+
+    @Query("""
+            select new org.roly.personalaccountant.domain.model.dto.MonthSummary(
+                m.year, m.month, m.expenseName, m.startDate, m.endDate, m.monthDone,
+                (select sum(i.value) from IncomeEntity i where i.monthlyExpense = m),
+                (select sum(f.amount) from PaymentEntity f where f.monthlyExpense = m and f.type = FIXED),
+                (select sum(p.amount) from PaymentEntity p where p.monthlyExpense = m))
+            from MonthlyExpenseEntity m
+            order by m.startDate
+            """)
+    List<MonthSummary> findMonthSummaries();
 
     @Query("select m from MonthlyExpenseEntity m where :date >= m.startDate and :date <= m.endDate")
     Optional<MonthlyExpenseEntity> findByDateInRange(@Param("date") LocalDate date);

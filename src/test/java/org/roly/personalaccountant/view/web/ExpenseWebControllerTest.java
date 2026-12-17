@@ -1,5 +1,6 @@
 package org.roly.personalaccountant.view.web;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -26,6 +27,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mockito;
+import org.roly.personalaccountant.domain.model.dto.MonthSummary;
 import org.roly.personalaccountant.domain.model.dto.MonthlyExpenses;
 import org.roly.personalaccountant.domain.model.dto.OverallSumsTracker;
 import org.roly.personalaccountant.domain.model.dto.Payment;
@@ -60,6 +62,23 @@ class ExpenseWebControllerTest {
 
     @MockitoBean
     private CategoryService categoryService;
+
+    @Test
+    void shouldRenderMonthSummariesGroupedByYearOnOverview() throws Exception {
+        MonthSummary summary = new MonthSummary(DETAIL_MONTH, "November 2026", LocalDate.of(2026, 10, 27), LocalDate.of(2026, 11, 26), true,
+                BigDecimal.valueOf(3000), BigDecimal.valueOf(1200), new BigDecimal("-12.50"));
+        when(expenseManager.getMonthSummaries()).thenReturn(List.of(summary));
+
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("index"))
+                .andExpect(model().attribute("expensesByYear", Map.of(2026, List.of(summary))))
+                .andExpect(content().string(containsString("November 2026")))
+                .andExpect(content().string(containsString("3000.00")))
+                .andExpect(content().string(containsString("1200.00")))
+                .andExpect(content().string(containsString("-12.50")))
+                .andExpect(content().string(containsString("border-danger")));
+    }
 
     @Test
     void shouldPopulateDetailModel() throws Exception {

@@ -39,6 +39,7 @@ public class PendingPaymentService {
         return repository.save(entity);
     }
 
+    @Transactional
     public MonthlyExpenseEntity payPendingPayment(Long pendingId, LocalDate date, BigDecimal amount) {
         MonthlyExpenseEntity entity = helper.getEntityById(pendingId);
         PendingPaymentEntity pending = getPendingFromEntity(pendingId, entity);
@@ -49,6 +50,7 @@ public class PendingPaymentService {
         return repository.save(entity);
     }
 
+    @Transactional
     public MonthlyExpenseEntity removePendingPayment(Long pendingId) {
         MonthlyExpenseEntity entity = helper.getEntityById(pendingId);
         PendingPaymentEntity pending = getPendingFromEntity(pendingId, entity);
@@ -58,6 +60,7 @@ public class PendingPaymentService {
         return repository.save(entity);
     }
 
+    @Transactional(readOnly = true)
     public BigDecimal getTotalPendingPayments(YearMonth yearMonth) {
         return repository.findByYearAndMonth(yearMonth.getYear(), yearMonth.getMonthValue())
                 .map(MonthlyExpenseEntity::getPendingPayments)
@@ -66,9 +69,11 @@ public class PendingPaymentService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
+    @Transactional(readOnly = true)
     public List<PendingPaymentEntity> getPendingPayments(YearMonth yearMonth) {
         return repository.findByYearAndMonth(yearMonth.getYear(), yearMonth.getMonthValue())
                 .map(MonthlyExpenseEntity::getPendingPayments)
+                .map(List::copyOf)
                 .orElse(List.of());
     }
 

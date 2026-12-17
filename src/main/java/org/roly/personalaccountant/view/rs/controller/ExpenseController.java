@@ -4,9 +4,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
-import java.util.Map;
 import org.roly.personalaccountant.domain.model.dto.Income;
-import org.roly.personalaccountant.domain.model.dto.MonthlyExpenses;
+import org.roly.personalaccountant.domain.model.dto.MonthSummary;
 import org.roly.personalaccountant.domain.model.dto.Payment;
 import org.roly.personalaccountant.domain.model.dto.Payment.PaymentType;
 import org.roly.personalaccountant.domain.model.entity.MonthlyExpenseEntity;
@@ -54,8 +53,8 @@ public class ExpenseController {
 
     @GetMapping("/expenses")
     public ResponseEntity<List<ExpenseResult>> getExpenses() {
-        Map<YearMonth, MonthlyExpenses> expenses = expenseManager.getExpenses();
-        if (expenses != null && !expenses.isEmpty()) {
+        List<MonthSummary> expenses = expenseManager.getMonthSummaries();
+        if (!expenses.isEmpty()) {
             return ResponseEntity.ok(expenseConverter.convertToList(expenses));
         }
         return ResponseEntity.notFound().build();

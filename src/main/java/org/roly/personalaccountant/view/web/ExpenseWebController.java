@@ -5,9 +5,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
-import java.util.Comparator;
 import java.util.List;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 import org.roly.personalaccountant.domain.model.dto.Income;
+import org.roly.personalaccountant.domain.model.dto.MonthSummary;
 import org.roly.personalaccountant.domain.model.dto.MonthlyExpenses;
 import org.roly.personalaccountant.domain.model.dto.Payment;
 import org.roly.personalaccountant.domain.model.dto.Payment.PaymentType;
@@ -49,14 +51,9 @@ public class ExpenseWebController {
 
     @GetMapping("/")
     public String index(Model model) {
-        var expenses = expenseManager.getExpenses().values().stream()
-                .sorted(Comparator.comparing(MonthlyExpenses::getStartDate))
-                .toList();
+        List<MonthSummary> expenses = expenseManager.getMonthSummaries();
         var expensesByYear = expenses.stream()
-                .collect(java.util.stream.Collectors.groupingBy(
-                        e -> e.getYearMonth().getYear(),
-                        java.util.TreeMap::new,
-                        java.util.stream.Collectors.toList()));
+                .collect(Collectors.groupingBy(summary -> summary.yearMonth().getYear(), TreeMap::new, Collectors.toList()));
         model.addAttribute("expenses", expenses);
         model.addAttribute("expensesByYear", expensesByYear);
         model.addAttribute("recurringTemplates", recurringPaymentService.getPullableTemplates());

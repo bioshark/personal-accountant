@@ -9,9 +9,10 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 
 ## 3. Persistence & architecture
 
-- [ ] **All child collections are `FetchType.EAGER`.**
-    - Where: the five collections of `MonthlyExpenseEntity`.
-    - Effect: every month load pulls everything; grows with years of data.
+- [ ] **The month page loads the same month seven times.**
+    - Where: `ExpenseWebController.detail` calls `getExpense`, `getPendingPayments`, `getTotalPendingPayments`, the three budget getters and
+      `getProjectedSpending`; each runs its own transaction and re-reads the month and its lazy collections.
+    - Effect: 19 queries per month page (14 with the old EAGER mapping); constant per month, does not grow with history.
 - [ ] **`EndDateBackfillRunner` does a migration's job at startup.**
     - Effect: a one-off data fix runs on every boot and isn't recorded in the Flyway history.
 - [ ] **`detail.html` is large and repetitive.**

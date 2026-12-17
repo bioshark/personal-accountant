@@ -10,6 +10,9 @@ Not started. Start one only once `backlog.md` is cleared (see `workflow.md`).
 
 - Toggling a day done should not jump the page back to the top (annoying near the end of the month).
 - Format all sums according to system locale settings (thousands separators).
+- when deleting (income, savings, etc...) there is a web pop-up with localhost displayed there. we need a proper yes/no form for deletions.
+- Add payments form should have a new Category selector: the existing categories should be displayed in a row as badgeds. at the end an empty edit
+  field should still be visible in case the user wants to add a new one. more badges should be displayed on multi-row.
 
 ## Search
 
