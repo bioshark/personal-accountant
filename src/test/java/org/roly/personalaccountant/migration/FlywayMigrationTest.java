@@ -5,12 +5,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.MigrationVersion;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.roly.personalaccountant.utils.PaymentsGenerator;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
@@ -39,7 +42,7 @@ class FlywayMigrationTest {
         flyway.validate();
         assertHibernateSchemaValidation(url);
 
-        assertThat(migrationVersions(jdbc)).containsExactly((String) null, "1", "2", "3", "4", "5", "6");
+        assertThat(migrationVersions(jdbc)).containsExactly((String) null, "1", "2", "3", "4", "5", "6", "7");
         assertThat(jdbc.queryForList("select name from category order by id", String.class)).containsExactlyElementsOf(EXPECTED_CATEGORY_NAMES);
         assertThat(jdbc.queryForObject("select count(*) from category where archived = false", Integer.class)).isEqualTo(23);
         assertThat(columnType(jdbc, "payment_entity", "category")).isEqualTo("CHARACTER VARYING");
@@ -61,7 +64,7 @@ class FlywayMigrationTest {
         flyway.validate();
         assertHibernateSchemaValidation(url);
 
-        assertThat(migrationVersions(jdbc)).containsExactly((String) null, "1", "2", "3", "4", "5", "6");
+        assertThat(migrationVersions(jdbc)).containsExactly((String) null, "1", "2", "3", "4", "5", "6", "7");
         assertThat(jdbc.queryForObject("select \"type\" from \"flyway_schema_history\" where \"version\" = '1'", String.class)).isEqualTo("BASELINE");
         assertThat(jdbc.queryForObject("select category from payment_entity where id = 100", String.class)).isEqualTo("Food");
         assertThat(jdbc.queryForObject("select amount from payment_entity where id = 100", BigDecimal.class))
@@ -74,8 +77,29 @@ class FlywayMigrationTest {
         assertMoneyColumnsAreDecimal(jdbc);
         assertMonthDoneColumnAndDefault(jdbc);
         assertThat(jdbc.queryForObject("select month_done from monthly_expense_entity where id = 100", Boolean.class)).isFalse();
+        assertThat(jdbc.queryForObject("select end_date from monthly_expense_entity where id = 100", LocalDate.class))
+                .isEqualTo(LocalDate.of(2025, 6, 26));
         assertThat(jdbc.queryForObject("select count(*) from category", Integer.class)).isEqualTo(23);
         assertV5Constraint(jdbc);
+    }
+
+    @Test
+    void shouldBackfillMissingEndDatesWithTheSameRuleAsPaymentsGenerator() {
+        String url = databaseUrl("backfill");
+        JdbcTemplate jdbc = jdbcTemplate(url);
+        flyway(url, false, MigrationVersion.fromVersion("6")).migrate();
+        List<LocalDate> startDates = LocalDate.of(2024, 1, 1).datesUntil(LocalDate.of(2027, 1, 1)).toList();
+        startDates.forEach(start -> jdbc.update("insert into monthly_expense_entity (expense_year, expense_month, start_date) values (?, ?, ?)",
+                start.getYear() * 1000 + start.getDayOfYear(), 1, start));
+
+        flyway(url, false).migrate();
+
+        List<Map.Entry<LocalDate, LocalDate>> startAndEnd = jdbc.query("select start_date, end_date from monthly_expense_entity",
+                (row, rowNumber) -> Map.entry(row.getObject(1, LocalDate.class), row.getObject(2, LocalDate.class)));
+        assertThat(startAndEnd)
+                .hasSize(startDates.size())
+                .allSatisfy(month -> assertThat(month.getValue()).as("end of month starting " + month.getKey())
+                        .isEqualTo(PaymentsGenerator.resolveEndDate(month.getKey(), null)));
     }
 
     private String databaseUrl(String name) {
@@ -83,11 +107,16 @@ class FlywayMigrationTest {
     }
 
     private Flyway flyway(String url, boolean baselineOnMigrate) {
+        return flyway(url, baselineOnMigrate, MigrationVersion.LATEST);
+    }
+
+    private Flyway flyway(String url, boolean baselineOnMigrate, MigrationVersion target) {
         return Flyway.configure()
                 .dataSource(url, USERNAME, PASSWORD)
                 .locations("classpath:db/migration")
                 .baselineOnMigrate(baselineOnMigrate)
                 .baselineVersion("1")
+                .target(target)
                 .load();
     }
 

@@ -9,8 +9,6 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 
 ## 3. Persistence & architecture
 
-- [ ] **`EndDateBackfillRunner` does a migration's job at startup.**
-    - Effect: a one-off data fix runs on every boot and isn't recorded in the Flyway history.
 - [ ] **`detail.html` is large and repetitive.**
     - Effect: repeated cards/modals and inline CSS/JS make every UI change harder.
 
