@@ -57,21 +57,22 @@ public class BudgetCalculatorService {
         repository.save(entity);
     }
 
+    @Transactional(readOnly = true)
+    public BigDecimal getProjectedSpending(YearMonth yearMonth) {
+        return repository.findByYearAndMonth(yearMonth.getYear(), yearMonth.getMonthValue())
+                .map(entity -> projectedSpending(entity, toDto(entity).getStatistics()))
+                .orElse(BigDecimal.ZERO);
+    }
+
     /**
      * Each budget counts as the larger of planned and spent, so overspending lowers the projection; the daily part is the allocation minus the Total
      * daily difference, so done days count their actual spend and the projection converges to the actual cash left as the month fills in.
      */
-    @Transactional(readOnly = true)
-    public BigDecimal getProjectedSpending(YearMonth yearMonth) {
-        return repository.findByYearAndMonth(yearMonth.getYear(), yearMonth.getMonthValue())
-                .map(entity -> {
-                    OverallSumsTracker stats = toDto(entity).getStatistics();
-                    return entity.getFixedBudget().max(stats.getFixedExpenseTotal())
-                            .add(entity.getLeisureBudget().max(stats.getLeisureExpenseTotal()))
-                            .add(entity.getSavingBudget().max(stats.getSavingExpenseTotal()))
-                            .add(stats.getTotalDailyAllocation())
-                            .subtract(stats.getTotalDailyDiff());
-                })
-                .orElse(BigDecimal.ZERO);
+    static BigDecimal projectedSpending(MonthlyExpenseEntity entity, OverallSumsTracker stats) {
+        return entity.getFixedBudget().max(stats.getFixedExpenseTotal())
+                .add(entity.getLeisureBudget().max(stats.getLeisureExpenseTotal()))
+                .add(entity.getSavingBudget().max(stats.getSavingExpenseTotal()))
+                .add(stats.getTotalDailyAllocation())
+                .subtract(stats.getTotalDailyDiff());
     }
 }

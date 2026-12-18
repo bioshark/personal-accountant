@@ -4,7 +4,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.Optional;
 import org.roly.personalaccountant.domain.model.dto.Income;
+import org.roly.personalaccountant.domain.model.dto.MonthDetail;
 import org.roly.personalaccountant.domain.model.dto.MonthSummary;
 import org.roly.personalaccountant.domain.model.dto.MonthlyExpenses;
 import org.roly.personalaccountant.domain.model.dto.Payment;
@@ -50,6 +52,10 @@ public class ExpenseManager {
 
     public MonthlyExpenses getExpense(YearMonth yearMonth) {
         return monthlyExpenseService.getExpense(yearMonth);
+    }
+
+    public Optional<MonthDetail> getMonthDetail(YearMonth yearMonth) {
+        return monthlyExpenseService.getMonthDetail(yearMonth);
     }
 
     public MonthlyExpenseEntity toggleDayDone(LocalDate date) {

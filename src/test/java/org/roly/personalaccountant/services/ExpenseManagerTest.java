@@ -26,6 +26,7 @@ import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.roly.personalaccountant.domain.model.dto.DailyStatistics;
 import org.roly.personalaccountant.domain.model.dto.Income;
+import org.roly.personalaccountant.domain.model.dto.MonthDetail;
 import org.roly.personalaccountant.domain.model.dto.MonthSummary;
 import org.roly.personalaccountant.domain.model.dto.Payment;
 import org.roly.personalaccountant.domain.model.dto.Saving;
@@ -96,6 +97,31 @@ class ExpenseManagerTest {
         assertThat(summaries.getLast().fixedExpenseTotal()).isZero();
         assertThat(summaries.getLast().cashLeft()).isZero();
         assertThat(summaries.getLast().endDate()).isEqualTo(manager.getExpense(NEXT_MONTH).getEndDate());
+    }
+
+    @Test
+    void shouldBuildMonthDetailMatchingTheIndividualGetters() {
+        manager.pullTemplatesIntoMonth(EXPENSE_MONTH, List.of(RENT, ETF));
+        manager.addIncome(WAGE_INCOME);
+        manager.addPayment(new Payment(null, "Lunch", FOOD, DAILY, BigDecimal.valueOf(20.5), PAYMENT_DATE));
+        manager.adjustBudget(EXPENSE_MONTH, LEISURE, BigDecimal.valueOf(150));
+
+        MonthDetail detail = manager.getMonthDetail(EXPENSE_MONTH).orElseThrow();
+
+        assertThat(detail.expense().getYearMonth()).isEqualTo(EXPENSE_MONTH);
+        assertThat(detail.expense().getStatistics().getCashTotal()).isEqualByComparingTo(WAGE_INCOME.value());
+        assertThat(detail.pendingPayments()).extracting(PendingPaymentEntity::getName).containsExactlyInAnyOrder("Rent", "ETF");
+        assertThat(detail.totalPendingPayments()).isEqualByComparingTo("1100");
+        assertThat(detail.fixedBudget()).isEqualByComparingTo(manager.getFixedBudget(EXPENSE_MONTH));
+        assertThat(detail.leisureBudget()).isEqualByComparingTo("150");
+        assertThat(detail.savingBudget()).isEqualByComparingTo(manager.getSavingBudget(EXPENSE_MONTH));
+        assertThat(detail.projectedSpending()).isEqualByComparingTo(manager.getProjectedSpending(EXPENSE_MONTH));
+        assertThat(detail.projectedCashLeft()).isEqualByComparingTo(WAGE_INCOME.value().subtract(detail.projectedSpending()));
+    }
+
+    @Test
+    void shouldReturnNoMonthDetailForUnknownMonth() {
+        assertThat(manager.getMonthDetail(NEXT_MONTH)).isEmpty();
     }
 
     @Test

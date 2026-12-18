@@ -5,15 +5,18 @@ import static org.roly.personalaccountant.domain.model.services.ExpenseManagerHe
 import static org.roly.personalaccountant.utils.Utils.map;
 import static org.roly.personalaccountant.utils.Utils.validateStringFields;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
+import org.roly.personalaccountant.domain.model.dto.MonthDetail;
 import org.roly.personalaccountant.domain.model.dto.MonthSummary;
 import org.roly.personalaccountant.domain.model.dto.MonthlyExpenses;
 import org.roly.personalaccountant.domain.model.entity.IncomeEntity;
 import org.roly.personalaccountant.domain.model.entity.MonthlyExpenseEntity;
 import org.roly.personalaccountant.domain.model.entity.PaymentEntity;
+import org.roly.personalaccountant.domain.model.entity.PendingPaymentEntity;
 import org.roly.personalaccountant.domain.model.entity.RecurringPaymentTemplate;
 import org.roly.personalaccountant.domain.repository.MonthlyExpenseRepository;
 import org.roly.personalaccountant.utils.PaymentsGenerator;
@@ -95,6 +98,12 @@ public class MonthlyExpenseService {
                 .orElse(null);
     }
 
+    @Transactional(readOnly = true)
+    public Optional<MonthDetail> getMonthDetail(YearMonth yearMonth) {
+        return repository.findByYearAndMonth(yearMonth.getYear(), yearMonth.getMonthValue())
+                .map(MonthlyExpenseService::toDetail);
+    }
+
     @Transactional
     public MonthlyExpenseEntity toggleDayDone(LocalDate date) {
         MonthlyExpenseEntity entity = helper.findExpenseForDate(date)
@@ -120,6 +129,20 @@ public class MonthlyExpenseService {
     @Transactional
     public void clearExpenses() {
         repository.deleteAll();
+    }
+
+    /**
+     * Builds everything the month page shows from one load of the month; the pending payments are copied because the page reads them after the
+     * transaction has closed.
+     */
+    private static MonthDetail toDetail(MonthlyExpenseEntity entity) {
+        MonthlyExpenses expense = ExpenseManagerHelper.toDto(entity);
+        List<PendingPaymentEntity> pendingPayments = List.copyOf(entity.getPendingPayments());
+        BigDecimal totalPendingPayments = pendingPayments.stream()
+                .map(PendingPaymentEntity::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return new MonthDetail(expense, pendingPayments, totalPendingPayments, entity.getFixedBudget(), entity.getLeisureBudget(),
+                entity.getSavingBudget(), BudgetCalculatorService.projectedSpending(entity, expense.getStatistics()));
     }
 
     private boolean thereIsAnOverlap(MonthlyExpenseEntity entity) {

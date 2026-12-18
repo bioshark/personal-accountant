@@ -6,9 +6,11 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import org.roly.personalaccountant.domain.model.dto.Income;
+import org.roly.personalaccountant.domain.model.dto.MonthDetail;
 import org.roly.personalaccountant.domain.model.dto.MonthSummary;
 import org.roly.personalaccountant.domain.model.dto.MonthlyExpenses;
 import org.roly.personalaccountant.domain.model.dto.Payment;
@@ -63,21 +65,21 @@ public class ExpenseWebController {
 
     @GetMapping("/month/{yearMonth}")
     public String detail(@PathVariable YearMonth yearMonth, Model model, RedirectAttributes redirectAttributes) {
-        MonthlyExpenses expense = expenseManager.getExpense(yearMonth);
-        if (expense == null) {
+        Optional<MonthDetail> found = expenseManager.getMonthDetail(yearMonth);
+        if (found.isEmpty()) {
             redirectAttributes.addFlashAttribute(ERROR, "No month exists for " + yearMonth);
             return REDIRECT;
         }
+        MonthDetail detail = found.get();
+        MonthlyExpenses expense = detail.expense();
         model.addAttribute("expense", expense);
-        model.addAttribute("pendingPayments", expenseManager.getPendingPayments(yearMonth));
-        model.addAttribute("totalPendingPayments", expenseManager.getTotalPendingPayments(yearMonth));
-        model.addAttribute("fixedBudget", expenseManager.getFixedBudget(yearMonth));
-        model.addAttribute("leisureBudget", expenseManager.getLeisureBudget(yearMonth));
-        model.addAttribute("savingBudget", expenseManager.getSavingBudget(yearMonth));
-        BigDecimal projectedSpendings = expenseManager.getProjectedSpending(yearMonth);
-        BigDecimal totalIncome = expense.getStatistics().getCashTotal();
-        model.addAttribute("projectedSpendings", projectedSpendings);
-        model.addAttribute("projectedCashLeft", totalIncome.subtract(projectedSpendings));
+        model.addAttribute("pendingPayments", detail.pendingPayments());
+        model.addAttribute("totalPendingPayments", detail.totalPendingPayments());
+        model.addAttribute("fixedBudget", detail.fixedBudget());
+        model.addAttribute("leisureBudget", detail.leisureBudget());
+        model.addAttribute("savingBudget", detail.savingBudget());
+        model.addAttribute("projectedSpendings", detail.projectedSpending());
+        model.addAttribute("projectedCashLeft", detail.projectedCashLeft());
         model.addAttribute("recurringTemplates", recurringPaymentService.getPullableTemplates());
         model.addAttribute("recurringByType", recurringPaymentService.getPullableTemplatesByType());
         model.addAttribute("defaultDate", defaultDateFor(expense));

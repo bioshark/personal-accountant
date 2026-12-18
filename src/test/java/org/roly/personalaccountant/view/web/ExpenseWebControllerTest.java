@@ -21,12 +21,14 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mockito;
+import org.roly.personalaccountant.domain.model.dto.MonthDetail;
 import org.roly.personalaccountant.domain.model.dto.MonthSummary;
 import org.roly.personalaccountant.domain.model.dto.MonthlyExpenses;
 import org.roly.personalaccountant.domain.model.dto.OverallSumsTracker;
@@ -85,12 +87,16 @@ class ExpenseWebControllerTest {
         MonthlyExpenses expense = Mockito.mock(MonthlyExpenses.class);
         LocalDate today = LocalDate.now(ZoneId.systemDefault());
         stubDetail(expense, today.minusDays(1), today.plusDays(1));
-        when(expenseManager.getProjectedSpending(DETAIL_MONTH)).thenReturn(BigDecimal.valueOf(75));
 
         mockMvc.perform(get("/month/" + DETAIL_MONTH))
                 .andExpect(status().isOk())
                 .andExpect(view().name("detail"))
                 .andExpect(model().attribute("expense", expense))
+                .andExpect(model().attribute("pendingPayments", List.of()))
+                .andExpect(model().attribute("totalPendingPayments", BigDecimal.valueOf(20)))
+                .andExpect(model().attribute("fixedBudget", BigDecimal.valueOf(100)))
+                .andExpect(model().attribute("leisureBudget", BigDecimal.valueOf(50)))
+                .andExpect(model().attribute("savingBudget", BigDecimal.valueOf(25)))
                 .andExpect(model().attribute("projectedSpendings", BigDecimal.valueOf(75)))
                 .andExpect(model().attribute("projectedCashLeft", BigDecimal.valueOf(125)))
                 .andExpect(model().attribute("defaultDate", today))
@@ -112,7 +118,7 @@ class ExpenseWebControllerTest {
 
     @Test
     void shouldRedirectHomeWithErrorWhenMonthDoesNotExist() throws Exception {
-        when(expenseManager.getExpense(MISSING_MONTH)).thenReturn(null);
+        when(expenseManager.getMonthDetail(MISSING_MONTH)).thenReturn(Optional.empty());
 
         mockMvc.perform(get("/month/" + MISSING_MONTH))
                 .andExpect(status().is3xxRedirection())
@@ -316,13 +322,8 @@ class ExpenseWebControllerTest {
         LocalDate endDate = LocalDate.of(2026, 11, 30);
         MonthlyExpenses closedExpense = new MonthlyExpenses("Closed month", startDate, endDate);
         closedExpense.setDone(true);
-        when(expenseManager.getExpense(DETAIL_MONTH)).thenReturn(closedExpense);
-        when(expenseManager.getPendingPayments(DETAIL_MONTH)).thenReturn(List.of());
-        when(expenseManager.getTotalPendingPayments(DETAIL_MONTH)).thenReturn(BigDecimal.ZERO);
-        when(expenseManager.getFixedBudget(DETAIL_MONTH)).thenReturn(BigDecimal.ZERO);
-        when(expenseManager.getLeisureBudget(DETAIL_MONTH)).thenReturn(BigDecimal.ZERO);
-        when(expenseManager.getSavingBudget(DETAIL_MONTH)).thenReturn(BigDecimal.ZERO);
-        when(expenseManager.getProjectedSpending(DETAIL_MONTH)).thenReturn(BigDecimal.ZERO);
+        when(expenseManager.getMonthDetail(DETAIL_MONTH)).thenReturn(Optional.of(new MonthDetail(closedExpense, List.of(), BigDecimal.ZERO,
+                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO)));
         when(recurringPaymentService.getPullableTemplates()).thenReturn(List.of());
         when(recurringPaymentService.getPullableTemplatesByType()).thenReturn(Map.of());
         when(categoryService.listActive()).thenReturn(List.of());
@@ -338,7 +339,6 @@ class ExpenseWebControllerTest {
 
     private void stubDetail(MonthlyExpenses expense, LocalDate startDate, LocalDate endDate) {
         OverallSumsTracker statistics = Mockito.mock(OverallSumsTracker.class);
-        when(expenseManager.getExpense(DETAIL_MONTH)).thenReturn(expense);
         when(expense.getStatistics()).thenReturn(statistics);
         when(expense.getStartDate()).thenReturn(startDate);
         when(expense.getEndDate()).thenReturn(endDate);
@@ -356,12 +356,8 @@ class ExpenseWebControllerTest {
         when(statistics.getDailyPayments()).thenReturn(Map.of());
         when(statistics.getSavings()).thenReturn(List.of());
         when(statistics.getPercentages()).thenReturn(new Percentages());
-        when(expenseManager.getPendingPayments(DETAIL_MONTH)).thenReturn(List.of());
-        when(expenseManager.getTotalPendingPayments(DETAIL_MONTH)).thenReturn(BigDecimal.valueOf(20));
-        when(expenseManager.getFixedBudget(DETAIL_MONTH)).thenReturn(BigDecimal.valueOf(100));
-        when(expenseManager.getLeisureBudget(DETAIL_MONTH)).thenReturn(BigDecimal.valueOf(50));
-        when(expenseManager.getSavingBudget(DETAIL_MONTH)).thenReturn(BigDecimal.valueOf(25));
-        when(expenseManager.getProjectedSpending(DETAIL_MONTH)).thenReturn(BigDecimal.valueOf(75));
+        when(expenseManager.getMonthDetail(DETAIL_MONTH)).thenReturn(Optional.of(new MonthDetail(expense, List.of(), BigDecimal.valueOf(20),
+                BigDecimal.valueOf(100), BigDecimal.valueOf(50), BigDecimal.valueOf(25), BigDecimal.valueOf(75))));
         when(recurringPaymentService.getPullableTemplates()).thenReturn(List.of());
         when(recurringPaymentService.getPullableTemplatesByType()).thenReturn(Map.of());
         when(categoryService.listActive()).thenReturn(List.of("Food", "Bills"));
