@@ -19,5 +19,7 @@ Base package `org.roly.personalaccountant`:
 - Web controllers catch `IllegalArgumentException`, put the message in the `error` flash attribute and redirect back (Referer);
   `MonthClosedException` is handled by an `@ExceptionHandler`. Never let a user action end on a 500 page.
 - `@Transactional` lives on the service methods, not the facade.
-- Templates: `templates/index.html` (overview), `detail.html` (month), `recurring.html`, fragment `fragments/recurring-tabs.html`.
+- Templates: `templates/index.html` (overview), `detail.html` (month), `recurring.html`, fragments `fragments/recurring-tabs.html`,
+  `fragments/month-cards.html` (budget and per-category cards) and `fragments/month-modals.html` (add/edit, budget and pay modals). The month
+  page's CSS and JS live in `static/css/detail.css` and `static/js/detail.js`; behaviour is wired by `data-*` attributes, not inline handlers.
 - Tests mirror the main packages under `src/test/java`; service tests are `@SpringBootTest`, controller tests `@WebMvcTest`.

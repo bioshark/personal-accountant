@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<body>
+
+<!--/* Spent-versus-budget progress card; modalId is the budget edit modal, or null when the budget cannot be edited. */-->
+<div th:fragment="budgetCard(title, spent, budget, modalId)" class="card mt-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h6 class="mb-0" th:text="${title}"></h6>
+    <button th:if="${modalId != null and !expense.done}" class="btn btn-sm btn-outline-secondary py-0 px-1" data-bs-toggle="modal"
+            th:attr="data-bs-target='#' + ${modalId}" title="Edit budget">&#9998;
+    </button>
+  </div>
+  <div class="card-body p-2">
+    <div class="d-flex justify-content-between small mb-1">
+      <span>Spent: <span th:text="${#numbers.formatDecimal(spent, 1, 2)}"></span></span>
+      <span>of <span th:text="${#numbers.formatDecimal(budget, 1, 2)}"></span></span>
+    </div>
+    <div class="progress progress-budget">
+      <div class="progress-bar" role="progressbar"
+           th:classappend="${spent <= budget} ? 'bg-success' : 'bg-danger'"
+           th:style="'width: ' + ${budget > 0 ? T(java.lang.Math).min(100.0, (spent.doubleValue() / budget.doubleValue()) * 100.0) : (spent > 0 ? 100.0 : 0.0)} + '%'"
+           th:text="${#numbers.formatDecimal(budget.subtract(spent), 1, 2)} + ' left'">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!--/* Payments of one type grouped by category; typeName is a PaymentType constant name such as 'FIXED'. */-->
+<div th:fragment="categoryCard(typeName, total)" class="card mb-3"
+     th:with="paymentType=${T(org.roly.personalaccountant.domain.model.dto.Payment.PaymentType).valueOf(typeName)},
+              prefix=${#strings.toLowerCase(typeName)},
+              sums=${expense.getSumsTypePerCategory(paymentType)}">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h6 class="mb-0" th:text="${paymentType.displayName} + ' Expenses'"></h6>
+    <span class="badge theme-expenses" th:text="${#numbers.formatDecimal(total, 1, 2)}"></span>
+  </div>
+  <div class="card-body p-1">
+    <div class="accordion accordion-flush" th:id="${prefix} + 'Accordion'">
+      <div class="accordion-item" th:each="catEntry, cIter : ${expense.getPaymentsTypePerCategory(paymentType)}">
+        <h2 class="accordion-header position-relative">
+          <button class="accordion-button collapsed py-1 px-2 small" type="button" data-bs-toggle="collapse"
+                  th:attr="data-bs-target='#' + ${prefix} + '-cat-' + ${cIter.index}"
+                  th:text="${catEntry.key}">
+          </button>
+          <span class="badge bg-secondary position-absolute top-50 translate-middle-y small category-total"
+                th:text="${#numbers.formatDecimal(sums[catEntry.key], 1, 2)}"></span>
+        </h2>
+        <div th:id="${prefix} + '-cat-' + ${cIter.index}" class="accordion-collapse collapse" th:attr="data-bs-parent='#' + ${prefix} + 'Accordion'">
+          <div class="accordion-body p-1">
+            <table class="table table-sm mb-0 small">
+              <tbody>
+              <tr th:each="payment : ${catEntry.value}">
+                <td th:text="${#temporals.format(payment.date, 'dd MMM')}"></td>
+                <td th:text="${payment.description}"></td>
+                <td class="text-end" th:text="${#numbers.formatDecimal(payment.amount, 1, 2)}"></td>
+              </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

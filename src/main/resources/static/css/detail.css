@@ -1,0 +1,106 @@
+:root {
+  --theme-green: #198754;
+  --theme-teal: #0dcaf0;
+  --theme-yellow: #ffc107;
+
+  /* Spending Split — independent of the theme colour picker (gray gradient) */
+  --split-core: #495057;
+  --split-want: #868e96;
+  --split-save: #ced4da;
+}
+
+.theme-income {
+  background-color: var(--theme-green) !important;
+  color: #fff !important;
+}
+
+.theme-cashleft {
+  background-color: var(--theme-teal) !important;
+  color: #000 !important;
+}
+
+.theme-expenses {
+  background-color: var(--theme-yellow) !important;
+  color: #000 !important;
+}
+
+.theme-picker {
+  z-index: 1050;
+  width: 15rem;
+}
+
+.progress-budget {
+  height: 1.2rem;
+}
+
+.split-chart {
+  width: 100px;
+  height: 100px;
+}
+
+.split-core {
+  color: var(--split-core);
+}
+
+.split-want {
+  color: var(--split-want);
+}
+
+.split-save {
+  color: var(--split-save);
+}
+
+.daily-diff-badge {
+  width: 4.5rem;
+  font-size: 0.75rem;
+  padding: 0.4em 0.4em;
+}
+
+.category-total {
+  right: 2rem;
+  z-index: 3;
+  font-size: 0.7rem;
+}
+
+#paymentsAccordion .accordion-button {
+  padding: 0.4rem 1.25rem;
+  font-size: 0.85rem;
+}
+
+#paymentsAccordion .accordion-button.day-weekend {
+  background-color: #e9ecef;
+}
+
+#paymentsAccordion .accordion-button.day-done {
+  font-style: italic;
+  color: #6c757d;
+  text-decoration: line-through;
+}
+
+#paymentsAccordion .day-toggle {
+  right: 3.2rem;
+  z-index: 3;
+}
+
+#paymentsAccordion .day-badges {
+  right: 6.7rem;
+  z-index: 3;
+}
+
+#paymentsAccordion .badge {
+  font-size: 0.75rem;
+  width: 4.5rem !important;
+  padding: 0.4em 0.4em;
+}
+
+#paymentsAccordion .form-check-input {
+  width: 1.5em;
+  height: 0.75em;
+  margin-top: 0;
+  margin-left: 0;
+}
+
+#paymentsAccordion .form-check-input:checked {
+  background-color: #198754;
+  border-color: #198754;
+}

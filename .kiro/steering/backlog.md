@@ -9,8 +9,6 @@ Delete an item once it is done and tested. Feature ideas live in `roadmap.md`.
 
 ## 3. Persistence & architecture
 
-- [ ] **`detail.html` is large and repetitive.**
-    - Effect: repeated cards/modals and inline CSS/JS make every UI change harder.
 
 ## 4. Operational
 

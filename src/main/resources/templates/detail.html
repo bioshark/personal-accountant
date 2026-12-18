@@ -5,57 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title th:text="${expense.expenseName}">Month Detail</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link th:href="@{/css/detail.css}" rel="stylesheet">
   <script src="https://unpkg.com/htmx.org@2.0.4"></script>
-  <style>
-    #paymentsAccordion .accordion-button {
-      padding: 0.4rem 1.25rem;
-      font-size: 0.85rem;
-    }
-
-    #paymentsAccordion .badge {
-      font-size: 0.75rem;
-      width: 4.5rem !important;
-      padding: 0.4em 0.4em;
-    }
-
-    #paymentsAccordion .form-check-input {
-      width: 1.5em;
-      height: 0.75em;
-      margin-top: 0;
-      margin-left: 0;
-    }
-
-    #paymentsAccordion .form-check-input:checked {
-      background-color: #198754;
-      border-color: #198754;
-    }
-
-    :root {
-      --theme-green: #198754;
-      --theme-teal: #0dcaf0;
-      --theme-yellow: #ffc107;
-
-      /* Spending Split — independent of the theme colour picker (gray gradient) */
-      --split-core: #495057;
-      --split-want: #868e96;
-      --split-save: #ced4da;
-    }
-
-    .theme-income {
-      background-color: var(--theme-green) !important;
-      color: #fff !important;
-    }
-
-    .theme-cashleft {
-      background-color: var(--theme-teal) !important;
-      color: #000 !important;
-    }
-
-    .theme-expenses {
-      background-color: var(--theme-yellow) !important;
-      color: #000 !important;
-    }
-  </style>
 </head>
 <body class="bg-light">
 <datalist id="categoryOptions">
@@ -75,11 +26,9 @@
   <div th:if="${expense.done}" class="alert alert-secondary py-2 small">This month is closed. Reopen it to make changes.</div>
 
   <div class="row">
-    <!-- Left Column -->
+    <!-- Left column: projection, budgets, spending split, savings -->
     <div class="col-md-2 mt-4 pt-2">
-      <!-- Projected Cash Left -->
-      <div class="card"
-           th:classappend="${projectedCashLeft >= 0} ? 'border-success' : 'border-danger'">
+      <div class="card" th:classappend="${projectedCashLeft >= 0} ? 'border-success' : 'border-danger'">
         <div class="card-header d-flex justify-content-between align-items-center">
           <h6 class="mb-0">Projected Cash Left</h6>
           <span class="badge"
@@ -98,129 +47,46 @@
                   th:text="${#numbers.formatDecimal(expense.statistics.cashLeft, 1, 2)}"></span>
           </div>
           <hr class="my-1">
-          <div class="text-center small"
-               th:classappend="${projectedCashLeft >= 0} ? 'text-success' : 'text-danger'">
+          <div class="text-center small" th:classappend="${projectedCashLeft >= 0} ? 'text-success' : 'text-danger'">
             <span th:text="${#numbers.formatDecimal(expense.statistics.cashLeft.subtract(projectedCashLeft), 1, 2)}"></span>
             <span>still to be spent</span>
           </div>
         </div>
       </div>
-      <!-- Daily Budget Progress -->
-      <div class="card mt-3">
-        <div class="card-header">
-          <h6 class="mb-0">Daily Budget</h6>
-        </div>
-        <div class="card-body p-2">
-          <div class="d-flex justify-content-between small mb-1">
-            <span>Spent: <span th:text="${#numbers.formatDecimal(expense.statistics.dailyExpenseTotal, 1, 2)}"></span></span>
-            <span>of <span th:text="${#numbers.formatDecimal(expense.statistics.totalDailyAllocation, 1, 2)}"></span></span>
-          </div>
-          <div class="progress" style="height: 1.2rem;">
-            <div class="progress-bar"
-                 th:classappend="${expense.statistics.dailyExpenseTotal <= expense.statistics.totalDailyAllocation} ? 'bg-success' : 'bg-danger'"
-                 role="progressbar"
-                 th:style="'width: ' + ${expense.statistics.totalDailyAllocation > 0 ? T(java.lang.Math).min(100.0, (expense.statistics.dailyExpenseTotal.doubleValue() / expense.statistics.totalDailyAllocation.doubleValue()) * 100.0) : 0.0} + '%'"
-                 th:text="${#numbers.formatDecimal(expense.statistics.totalDailyAllocation.subtract(expense.statistics.dailyExpenseTotal), 1, 2)} + ' left'">
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- Fixed Budget Progress -->
-      <div class="card mt-3">
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <h6 class="mb-0">Fixed Budget</h6>
-          <button th:unless="${expense.done}" class="btn btn-sm btn-outline-secondary py-0 px-1" data-bs-toggle="modal"
-                  data-bs-target="#adjustFixedBudgetModal" title="Edit budget">&#9998;
-          </button>
-        </div>
-        <div class="card-body p-2">
-          <div class="d-flex justify-content-between small mb-1">
-            <span>Spent: <span th:text="${#numbers.formatDecimal(expense.statistics.fixedExpenseTotal, 1, 2)}"></span></span>
-            <span>of <span th:text="${#numbers.formatDecimal(fixedBudget, 1, 2)}"></span></span>
-          </div>
-          <div class="progress" style="height: 1.2rem;">
-            <div class="progress-bar"
-                 th:classappend="${expense.statistics.fixedExpenseTotal <= fixedBudget} ? 'bg-success' : 'bg-danger'"
-                 role="progressbar"
-                 th:style="'width: ' + ${fixedBudget > 0 ? T(java.lang.Math).min(100.0, (expense.statistics.fixedExpenseTotal.doubleValue() / fixedBudget.doubleValue()) * 100.0) : (expense.statistics.fixedExpenseTotal > 0 ? 100.0 : 0.0)} + '%'"
-                 th:text="${#numbers.formatDecimal(fixedBudget.subtract(expense.statistics.fixedExpenseTotal), 1, 2)} + ' left'">
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- Leisure Budget Progress -->
-      <div class="card mt-3">
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <h6 class="mb-0">Leisure Budget</h6>
-          <button th:unless="${expense.done}" class="btn btn-sm btn-outline-secondary py-0 px-1" data-bs-toggle="modal"
-                  data-bs-target="#adjustLeisureBudgetModal" title="Edit budget">&#9998;
-          </button>
-        </div>
-        <div class="card-body p-2">
-          <div class="d-flex justify-content-between small mb-1">
-            <span>Spent: <span th:text="${#numbers.formatDecimal(expense.statistics.leisureExpenseTotal, 1, 2)}"></span></span>
-            <span>of <span th:text="${#numbers.formatDecimal(leisureBudget, 1, 2)}"></span></span>
-          </div>
-          <div class="progress" style="height: 1.2rem;">
-            <div class="progress-bar"
-                 th:classappend="${expense.statistics.leisureExpenseTotal <= leisureBudget} ? 'bg-success' : 'bg-danger'"
-                 role="progressbar"
-                 th:style="'width: ' + ${leisureBudget > 0 ? T(java.lang.Math).min(100.0, (expense.statistics.leisureExpenseTotal.doubleValue() / leisureBudget.doubleValue()) * 100.0) : (expense.statistics.leisureExpenseTotal > 0 ? 100.0 : 0.0)} + '%'"
-                 th:text="${#numbers.formatDecimal(leisureBudget.subtract(expense.statistics.leisureExpenseTotal), 1, 2)} + ' left'">
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- Saving Budget Progress -->
-      <div class="card mt-3">
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <h6 class="mb-0">Saving Budget</h6>
-          <button th:unless="${expense.done}" class="btn btn-sm btn-outline-secondary py-0 px-1" data-bs-toggle="modal"
-                  data-bs-target="#adjustSavingBudgetModal" title="Edit budget">&#9998;
-          </button>
-        </div>
-        <div class="card-body p-2">
-          <div class="d-flex justify-content-between small mb-1">
-            <span>Spent: <span th:text="${#numbers.formatDecimal(expense.statistics.savingExpenseTotal, 1, 2)}"></span></span>
-            <span>of <span th:text="${#numbers.formatDecimal(savingBudget, 1, 2)}"></span></span>
-          </div>
-          <div class="progress" style="height: 1.2rem;">
-            <div class="progress-bar"
-                 th:classappend="${expense.statistics.savingExpenseTotal <= savingBudget} ? 'bg-success' : 'bg-danger'"
-                 role="progressbar"
-                 th:style="'width: ' + ${savingBudget > 0 ? T(java.lang.Math).min(100.0, (expense.statistics.savingExpenseTotal.doubleValue() / savingBudget.doubleValue()) * 100.0) : (expense.statistics.savingExpenseTotal > 0 ? 100.0 : 0.0)} + '%'"
-                 th:text="${#numbers.formatDecimal(savingBudget.subtract(expense.statistics.savingExpenseTotal), 1, 2)} + ' left'">
-            </div>
-          </div>
-        </div>
-      </div>
-      <!-- Spending Pie Chart -->
-      <div class="card mt-3">
+
+      <div th:replace="~{fragments/month-cards :: budgetCard('Daily Budget', ${expense.statistics.dailyExpenseTotal},
+                                                                ${expense.statistics.totalDailyAllocation}, null)}"></div>
+      <div th:replace="~{fragments/month-cards :: budgetCard('Fixed Budget', ${expense.statistics.fixedExpenseTotal}, ${fixedBudget},
+                                                                'adjustFixedBudgetModal')}"></div>
+      <div th:replace="~{fragments/month-cards :: budgetCard('Leisure Budget', ${expense.statistics.leisureExpenseTotal}, ${leisureBudget},
+                                                                'adjustLeisureBudgetModal')}"></div>
+      <div th:replace="~{fragments/month-cards :: budgetCard('Saving Budget', ${expense.statistics.savingExpenseTotal}, ${savingBudget},
+                                                                'adjustSavingBudgetModal')}"></div>
+
+      <div class="card mt-3" th:with="split=${expense.statistics.percentages}">
         <div class="card-header">
           <h6 class="mb-0">Spending Split</h6>
         </div>
         <div class="card-body p-2 text-center">
-          <div class="mx-auto rounded-circle"
-               style="width: 100px; height: 100px;"
-               th:style="'width: 100px; height: 100px; background: conic-gradient(var(--split-core) 0% ' + ${expense.statistics.percentages.corePercentage} + '%, var(--split-want) ' + ${expense.statistics.percentages.corePercentage} + '% ' + ${expense.statistics.percentages.corePercentage + expense.statistics.percentages.wantPercentage} + '%, var(--split-save) ' + ${expense.statistics.percentages.corePercentage + expense.statistics.percentages.wantPercentage} + '% 100%);'">
+          <div class="mx-auto rounded-circle split-chart"
+               th:style="'background: conic-gradient(var(--split-core) 0% ' + ${split.corePercentage} + '%, var(--split-want) '
+                         + ${split.corePercentage} + '% ' + ${split.corePercentage + split.wantPercentage} + '%, var(--split-save) '
+                         + ${split.corePercentage + split.wantPercentage} + '% 100%);'">
           </div>
           <div class="mt-2 small text-start">
-            <div><span style="color: var(--split-core);">&#9632;</span> Living: <span
-                th:text="${#numbers.formatDecimal(expense.statistics.percentages.corePercentage, 1, 1)}"></span>%
+            <div><span class="split-core">&#9632;</span> Living: <span th:text="${#numbers.formatDecimal(split.corePercentage, 1, 1)}"></span>%
               <span class="text-muted" th:text="'(' + ${#numbers.formatDecimal(expense.statistics.coreTotal, 1, 2)} + ')'"></span>
             </div>
-            <div><span style="color: var(--split-want);">&#9632;</span> Leisure: <span
-                th:text="${#numbers.formatDecimal(expense.statistics.percentages.wantPercentage, 1, 1)}"></span>%
+            <div><span class="split-want">&#9632;</span> Leisure: <span th:text="${#numbers.formatDecimal(split.wantPercentage, 1, 1)}"></span>%
               <span class="text-muted" th:text="'(' + ${#numbers.formatDecimal(expense.statistics.wantTotal, 1, 2)} + ')'"></span>
             </div>
-            <div><span style="color: var(--split-save);">&#9632;</span> Saving: <span
-                th:text="${#numbers.formatDecimal(expense.statistics.percentages.savePercentage, 1, 1)}"></span>%
+            <div><span class="split-save">&#9632;</span> Saving: <span th:text="${#numbers.formatDecimal(split.savePercentage, 1, 1)}"></span>%
               <span class="text-muted" th:text="'(' + ${#numbers.formatDecimal(expense.statistics.saveTotal, 1, 2)} + ')'"></span>
             </div>
           </div>
         </div>
       </div>
-      <!-- Savings -->
+
       <div class="card mt-3">
         <div class="card-header d-flex justify-content-between align-items-center">
           <h6 class="mb-0">Savings</h6>
@@ -238,8 +104,7 @@
             </tr>
             </thead>
             <tbody>
-            <tr th:each="saving, sIter : ${expense.statistics.savings}"
-                th:classappend="${saving.name == 'Unallocated'} ? 'table-info' : ''">
+            <tr th:each="saving, sIter : ${expense.statistics.savings}" th:classappend="${saving.name == 'Unallocated'} ? 'table-info' : ''">
               <td th:text="${saving.name}"></td>
               <td class="text-end" th:text="${#numbers.formatDecimal(saving.percentage, 1, 1)}"></td>
               <td class="text-end" th:text="${#numbers.formatDecimal(saving.value, 1, 2)}"></td>
@@ -247,8 +112,8 @@
                 <button th:unless="${expense.done}" class="btn btn-sm btn-outline-secondary py-0 px-1" data-bs-toggle="modal"
                         th:attr="data-bs-target='#editSavingModal-' + ${sIter.index}">&#9998;
                 </button>
-                <form th:unless="${expense.done}" method="post" th:action="@{/month/removesaving/{id}(id=${saving.id})}" style="display:inline;"
-                      onsubmit="return confirm('Delete this saving?');">
+                <form th:unless="${expense.done}" method="post" th:action="@{/month/removesaving/{id}(id=${saving.id})}" class="d-inline"
+                      data-confirm="Delete this saving?">
                   <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1">&times;</button>
                 </form>
               </td>
@@ -259,296 +124,186 @@
       </div>
     </div>
 
-    <!-- Central Column -->
+    <!-- Central column: totals, incomes, payments by day -->
     <div class="col-md-8">
-
       <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
         <span th:text="${error}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
       </div>
 
-      <!-- Summary -->
-  <div class="row g-3 my-3">
-    <div class="col-md-3">
-      <div class="card theme-income h-100">
-        <div class="card-body">
-          <h6 class="card-title text-center">Total Income</h6>
-          <hr class="my-2">
-          <p class="card-text fs-4 text-center mb-0" th:text="${#numbers.formatDecimal(expense.statistics.cashTotal, 1, 2)}"></p>
+      <div class="row g-3 my-3">
+        <div class="col-md-3">
+          <div class="card theme-income h-100">
+            <div class="card-body">
+              <h6 class="card-title text-center">Total Income</h6>
+              <hr class="my-2">
+              <p class="card-text fs-4 text-center mb-0" th:text="${#numbers.formatDecimal(expense.statistics.cashTotal, 1, 2)}"></p>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
-    <div class="col-md-3">
-      <div class="card theme-cashleft h-100">
-        <div class="card-body">
-          <h6 class="card-title text-center">Cash Left</h6>
-          <hr class="my-2">
-          <p class="card-text fs-4 text-center mb-0" th:text="${#numbers.formatDecimal(expense.statistics.cashLeft, 1, 2)}"></p>
+        <div class="col-md-3">
+          <div class="card theme-cashleft h-100">
+            <div class="card-body">
+              <h6 class="card-title text-center">Cash Left</h6>
+              <hr class="my-2">
+              <p class="card-text fs-4 text-center mb-0" th:text="${#numbers.formatDecimal(expense.statistics.cashLeft, 1, 2)}"></p>
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
-    <div class="col-md-6">
-      <div class="card theme-expenses h-100">
-        <div class="card-body">
-          <h6 class="card-title text-center">Expenses</h6>
-          <hr class="my-2">
-          <div class="d-flex align-items-center justify-content-evenly">
-            <div class="text-center">
-              <small class="text-muted">Daily</small>
-              <p class="card-text fs-5 mb-0" th:text="${#numbers.formatDecimal(expense.statistics.dailyExpenseTotal, 1, 2)}"></p>
-            </div>
-            <div class="text-center">
-              <small class="text-muted">Fixed</small>
-              <p class="card-text fs-5 mb-0" th:text="${#numbers.formatDecimal(expense.statistics.fixedExpenseTotal, 1, 2)}"></p>
-            </div>
-            <div class="vr"></div>
-            <div class="text-center">
-              <small class="text-muted">Leisure</small>
-              <p class="card-text fs-5 mb-0" th:text="${#numbers.formatDecimal(expense.statistics.leisureExpenseTotal, 1, 2)}"></p>
-            </div>
-            <div class="vr"></div>
-            <div class="text-center">
-              <small class="text-muted">Saving</small>
-              <p class="card-text fs-5 mb-0" th:text="${#numbers.formatDecimal(expense.statistics.savingExpenseTotal, 1, 2)}"></p>
+        <div class="col-md-6">
+          <div class="card theme-expenses h-100">
+            <div class="card-body">
+              <h6 class="card-title text-center">Expenses</h6>
+              <hr class="my-2">
+              <div class="d-flex align-items-center justify-content-evenly">
+                <div class="text-center">
+                  <small class="text-muted">Daily</small>
+                  <p class="card-text fs-5 mb-0" th:text="${#numbers.formatDecimal(expense.statistics.dailyExpenseTotal, 1, 2)}"></p>
+                </div>
+                <div class="text-center">
+                  <small class="text-muted">Fixed</small>
+                  <p class="card-text fs-5 mb-0" th:text="${#numbers.formatDecimal(expense.statistics.fixedExpenseTotal, 1, 2)}"></p>
+                </div>
+                <div class="vr"></div>
+                <div class="text-center">
+                  <small class="text-muted">Leisure</small>
+                  <p class="card-text fs-5 mb-0" th:text="${#numbers.formatDecimal(expense.statistics.leisureExpenseTotal, 1, 2)}"></p>
+                </div>
+                <div class="vr"></div>
+                <div class="text-center">
+                  <small class="text-muted">Saving</small>
+                  <p class="card-text fs-5 mb-0" th:text="${#numbers.formatDecimal(expense.statistics.savingExpenseTotal, 1, 2)}"></p>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- Incomes -->
-  <div class="card mb-4">
-    <div class="card-header d-flex justify-content-between align-items-center">
-      <h5 class="mb-0">Incomes</h5>
-      <button th:unless="${expense.done}" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#addIncomeModal">+ Add Income</button>
-    </div>
-    <div class="card-body" id="income-list">
-      <div th:if="${expense.incomes.isEmpty()}" class="text-muted">No incomes recorded.</div>
-      <table th:if="${!expense.incomes.isEmpty()}" class="table table-sm mb-0">
-        <thead>
-        <tr>
-          <th>Source</th>
-          <th>Date</th>
-          <th class="text-end">Amount</th>
-          <th></th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="income, iter : ${expense.incomes}">
-          <td th:text="${income.source}"></td>
-          <td th:text="${income.date}"></td>
-          <td class="text-end" th:text="${#numbers.formatDecimal(income.value, 1, 2)}"></td>
-          <td class="text-end text-nowrap">
-            <button th:unless="${expense.done}" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
-                    th:attr="data-bs-target='#editIncomeModal-' + ${iter.index}">&#9998;
-            </button>
-            <form th:unless="${expense.done}" method="post" th:action="@{/month/removeincome/{id}(id=${income.id})}" style="display:inline;"
-                  onsubmit="return confirm('Delete this income?');">
-              <button type="submit" class="btn btn-sm btn-outline-danger">&times;</button>
-            </form>
-          </td>
-        </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-      <!-- Payments by Day -->
       <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
-          <div class="d-flex align-items-center gap-2">
-            <h5 class="mb-0">Payments</h5>
-            <button th:unless="${expense.done}" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addPaymentModal"
-                    th:attr="onclick='document.getElementById(\'paymentDate\').value = \'' + ${defaultDate} + '\''">+ Add Payment
-            </button>
-          </div>
-          <div class="card d-inline-flex flex-row align-items-center px-3 py-1"
-               th:classappend="${expense.statistics.totalDailyDiff >= 0} ? 'bg-success bg-opacity-10 border-success' : 'bg-danger bg-opacity-10 border-danger'">
-            <h6 class="mb-0 me-2">Total daily difference</h6>
-            <span class="badge text-center"
-                  style="width: 4.5rem; font-size: 0.75rem; padding: 0.4em 0.4em;"
-                  th:classappend="${expense.statistics.totalDailyDiff >= 0} ? 'bg-success' : 'bg-danger'"
-                  th:text="${#numbers.formatDecimal(expense.statistics.totalDailyDiff, 1, 2)}"></span>
-          </div>
+          <h5 class="mb-0">Incomes</h5>
+          <button th:unless="${expense.done}" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#addIncomeModal">+ Add Income
+          </button>
         </div>
-        <div class="card-body">
-          <div class="accordion" id="paymentsAccordion">
-    <div class="accordion-item" th:each="entry, iter : ${expense.payments}">
-      <h2 class="accordion-header position-relative">
-        <button class="accordion-button collapsed" type="button"
-                data-bs-toggle="collapse"
-                th:attr="data-bs-target='#day-' + ${iter.index}"
-                th:style="(${expense.statistics.dailyPayments[entry.key]?.weekEnd} ? 'background-color: #e9ecef;' : '') + (${expense.statistics.dailyPayments[entry.key]?.dayDone} ? ' font-style: italic; color: #6c757d; text-decoration: line-through;' : '')"
-                th:text="${#temporals.format(entry.key, 'dd MMM, EEEE')}">
-        </button>
-        <form method="post" action="/month/toggleday" class="position-absolute top-50 translate-middle-y d-flex align-items-center form-switch"
-              style="right: 3.2rem; z-index: 3;">
-          <input type="hidden" name="date" th:value="${entry.key}">
-          <input type="checkbox" class="form-check-input" role="switch" onchange="this.form.submit()" th:disabled="${expense.done}"
-                 th:checked="${expense.statistics.dailyPayments[entry.key]?.dayDone}">
-        </form>
-        <span class="position-absolute top-50 translate-middle-y d-flex"
-              style="right: 6.7rem; z-index: 3;">
-          <span class="badge bg-secondary d-inline-block text-center"
-                th:text="${#numbers.formatDecimal(expense.statistics.dailyPayments[entry.key]?.dailyTotalExpenditure ?: 0.0, 1, 2)}"></span>
-          <span class="badge d-inline-block text-center ms-1"
-                th:classappend="${expense.statistics.dailyPayments[entry.key]?.dayDone} ? (${expense.statistics.dailyPayments[entry.key]?.dailyDifference ?: 0.0} >= 0 ? 'bg-success' : 'bg-danger') : 'bg-secondary'"
-                th:text="${#numbers.formatDecimal(expense.statistics.dailyPayments[entry.key]?.dailyDifference ?: 0.0, 1, 2)}"></span>
-        </span>
-      </h2>
-      <div th:id="'day-' + ${iter.index}" class="accordion-collapse collapse" data-bs-parent="#paymentsAccordion">
-        <div class="accordion-body">
-          <div th:if="${entry.value.isEmpty()}" class="text-muted">No payments.</div>
-          <table th:if="${!entry.value.isEmpty()}" class="table table-sm">
+        <div class="card-body" id="income-list">
+          <div th:if="${expense.incomes.isEmpty()}" class="text-muted">No incomes recorded.</div>
+          <table th:if="${!expense.incomes.isEmpty()}" class="table table-sm mb-0">
             <thead>
             <tr>
-              <th>Description</th>
-              <th>Category</th>
-              <th>Type</th>
+              <th>Source</th>
+              <th>Date</th>
               <th class="text-end">Amount</th>
               <th></th>
             </tr>
             </thead>
             <tbody>
-            <tr th:each="payment, pIter : ${entry.value}">
-              <td th:text="${payment.description}"></td>
-              <td th:text="${payment.category}"></td>
-              <td th:text="${payment.type.displayName}"></td>
-              <td class="text-end" th:text="${#numbers.formatDecimal(payment.amount, 1, 2)}"></td>
+            <tr th:each="income, iter : ${expense.incomes}">
+              <td th:text="${income.source}"></td>
+              <td th:text="${income.date}"></td>
+              <td class="text-end" th:text="${#numbers.formatDecimal(income.value, 1, 2)}"></td>
               <td class="text-end text-nowrap">
                 <button th:unless="${expense.done}" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
-                        th:attr="data-bs-target='#editPaymentModal-' + ${iter.index} + '-' + ${pIter.index}">&#9998;
+                        th:attr="data-bs-target='#editIncomeModal-' + ${iter.index}">&#9998;
                 </button>
-                <form th:unless="${expense.done}" method="post" th:action="@{/month/removepayment/{id}(id=${payment.id})}" style="display:inline;"
-                      onsubmit="return confirm('Delete this payment?');">
+                <form th:unless="${expense.done}" method="post" th:action="@{/month/removeincome/{id}(id=${income.id})}" class="d-inline"
+                      data-confirm="Delete this income?">
                   <button type="submit" class="btn btn-sm btn-outline-danger">&times;</button>
                 </form>
               </td>
             </tr>
             </tbody>
           </table>
-          <button th:unless="${expense.done}" class="btn btn-sm btn-outline-primary mt-2" data-bs-toggle="modal" data-bs-target="#addPaymentModal"
-                  th:attr="onclick='document.getElementById(\'paymentDate\').value = \'' + ${entry.key} + '\''">+ Add Payment
-          </button>
+        </div>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <div class="d-flex align-items-center gap-2">
+            <h5 class="mb-0">Payments</h5>
+            <button th:unless="${expense.done}" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#addPaymentModal"
+                    th:attr="data-payment-date=${defaultDate}">+ Add Payment
+            </button>
+          </div>
+          <div class="card d-inline-flex flex-row align-items-center px-3 py-1"
+               th:classappend="${expense.statistics.totalDailyDiff >= 0} ? 'bg-success bg-opacity-10 border-success' : 'bg-danger bg-opacity-10 border-danger'">
+            <h6 class="mb-0 me-2">Total daily difference</h6>
+            <span class="badge text-center daily-diff-badge"
+                  th:classappend="${expense.statistics.totalDailyDiff >= 0} ? 'bg-success' : 'bg-danger'"
+                  th:text="${#numbers.formatDecimal(expense.statistics.totalDailyDiff, 1, 2)}"></span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="accordion" id="paymentsAccordion">
+            <div class="accordion-item" th:each="entry, iter : ${expense.payments}" th:with="day=${expense.statistics.dailyPayments[entry.key]}">
+              <h2 class="accordion-header position-relative">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                        th:attr="data-bs-target='#day-' + ${iter.index}"
+                        th:classappend="(${day?.weekEnd} ? 'day-weekend ' : '') + (${day?.dayDone} ? 'day-done' : '')"
+                        th:text="${#temporals.format(entry.key, 'dd MMM, EEEE')}">
+                </button>
+                <form method="post" action="/month/toggleday"
+                      class="position-absolute top-50 translate-middle-y d-flex align-items-center form-switch day-toggle">
+                  <input type="hidden" name="date" th:value="${entry.key}">
+                  <input type="checkbox" class="form-check-input" role="switch" data-submit-on-change th:disabled="${expense.done}"
+                         th:checked="${day?.dayDone}">
+                </form>
+                <span class="position-absolute top-50 translate-middle-y d-flex day-badges">
+                  <span class="badge bg-secondary d-inline-block text-center"
+                        th:text="${#numbers.formatDecimal(day?.dailyTotalExpenditure ?: 0.0, 1, 2)}"></span>
+                  <span class="badge d-inline-block text-center ms-1"
+                        th:classappend="${day?.dayDone} ? (${day?.dailyDifference ?: 0.0} >= 0 ? 'bg-success' : 'bg-danger') : 'bg-secondary'"
+                        th:text="${#numbers.formatDecimal(day?.dailyDifference ?: 0.0, 1, 2)}"></span>
+                </span>
+              </h2>
+              <div th:id="'day-' + ${iter.index}" class="accordion-collapse collapse" data-bs-parent="#paymentsAccordion">
+                <div class="accordion-body">
+                  <div th:if="${entry.value.isEmpty()}" class="text-muted">No payments.</div>
+                  <table th:if="${!entry.value.isEmpty()}" class="table table-sm">
+                    <thead>
+                    <tr>
+                      <th>Description</th>
+                      <th>Category</th>
+                      <th>Type</th>
+                      <th class="text-end">Amount</th>
+                      <th></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="payment, pIter : ${entry.value}">
+                      <td th:text="${payment.description}"></td>
+                      <td th:text="${payment.category}"></td>
+                      <td th:text="${payment.type.displayName}"></td>
+                      <td class="text-end" th:text="${#numbers.formatDecimal(payment.amount, 1, 2)}"></td>
+                      <td class="text-end text-nowrap">
+                        <button th:unless="${expense.done}" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal"
+                                th:attr="data-bs-target='#editPaymentModal-' + ${iter.index} + '-' + ${pIter.index}">&#9998;
+                        </button>
+                        <form th:unless="${expense.done}" method="post" th:action="@{/month/removepayment/{id}(id=${payment.id})}" class="d-inline"
+                              data-confirm="Delete this payment?">
+                          <button type="submit" class="btn btn-sm btn-outline-danger">&times;</button>
+                        </form>
+                      </td>
+                    </tr>
+                    </tbody>
+                  </table>
+                  <button th:unless="${expense.done}" class="btn btn-sm btn-outline-primary mt-2" data-bs-toggle="modal"
+                          data-bs-target="#addPaymentModal" th:attr="data-payment-date=${entry.key}">+ Add Payment
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
-          </div>
-        </div>
-      </div>
-    </div><!-- end central column -->
 
-    <!-- Right Column: Fixed & Leisure Expenses -->
+    <!-- Right column: payments per category, pending payments -->
     <div class="col-md-2 mt-4 pt-2">
-      <div class="card mb-3">
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <h6 class="mb-0">Fixed Expenses</h6>
-          <span class="badge theme-expenses" th:text="${#numbers.formatDecimal(expense.statistics.fixedExpenseTotal, 1, 2)}"></span>
-        </div>
-        <div class="card-body p-1">
-          <div class="accordion accordion-flush" id="fixedAccordion">
-            <div class="accordion-item"
-                 th:each="catEntry, cIter : ${expense.getPaymentsTypePerCategory(T(org.roly.personalaccountant.domain.model.dto.Payment.PaymentType).FIXED)}">
-              <h2 class="accordion-header position-relative">
-                <button class="accordion-button collapsed py-1 px-2 small" type="button"
-                        data-bs-toggle="collapse"
-                        th:attr="data-bs-target='#fixed-cat-' + ${cIter.index}"
-                        th:text="${catEntry.key}">
-                </button>
-                <span class="badge bg-secondary position-absolute top-50 translate-middle-y small"
-                      style="right: 2rem; z-index: 3; font-size: 0.7rem;"
-                      th:text="${#numbers.formatDecimal(expense.getSumsTypePerCategory(T(org.roly.personalaccountant.domain.model.dto.Payment.PaymentType).FIXED)[catEntry.key], 1, 2)}"></span>
-              </h2>
-              <div th:id="'fixed-cat-' + ${cIter.index}" class="accordion-collapse collapse" data-bs-parent="#fixedAccordion">
-                <div class="accordion-body p-1">
-                  <table class="table table-sm mb-0 small">
-                    <tbody>
-                    <tr th:each="payment : ${catEntry.value}">
-                      <td th:text="${#temporals.format(payment.date, 'dd MMM')}"></td>
-                      <td th:text="${payment.description}"></td>
-                      <td class="text-end" th:text="${#numbers.formatDecimal(payment.amount, 1, 2)}"></td>
-                    </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="card mb-3">
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <h6 class="mb-0">Leisure Expenses</h6>
-          <span class="badge theme-expenses" th:text="${#numbers.formatDecimal(expense.statistics.leisureExpenseTotal, 1, 2)}"></span>
-        </div>
-        <div class="card-body p-1">
-          <div class="accordion accordion-flush" id="leisureAccordion">
-            <div class="accordion-item"
-                 th:each="catEntry, cIter : ${expense.getPaymentsTypePerCategory(T(org.roly.personalaccountant.domain.model.dto.Payment.PaymentType).LEISURE)}">
-              <h2 class="accordion-header position-relative">
-                <button class="accordion-button collapsed py-1 px-2 small" type="button"
-                        data-bs-toggle="collapse"
-                        th:attr="data-bs-target='#leisure-cat-' + ${cIter.index}"
-                        th:text="${catEntry.key}">
-                </button>
-                <span class="badge bg-secondary position-absolute top-50 translate-middle-y small"
-                      style="right: 2rem; z-index: 3; font-size: 0.7rem;"
-                      th:text="${#numbers.formatDecimal(expense.getSumsTypePerCategory(T(org.roly.personalaccountant.domain.model.dto.Payment.PaymentType).LEISURE)[catEntry.key], 1, 2)}"></span>
-              </h2>
-              <div th:id="'leisure-cat-' + ${cIter.index}" class="accordion-collapse collapse" data-bs-parent="#leisureAccordion">
-                <div class="accordion-body p-1">
-                  <table class="table table-sm mb-0 small">
-                    <tbody>
-                    <tr th:each="payment : ${catEntry.value}">
-                      <td th:text="${#temporals.format(payment.date, 'dd MMM')}"></td>
-                      <td th:text="${payment.description}"></td>
-                      <td class="text-end" th:text="${#numbers.formatDecimal(payment.amount, 1, 2)}"></td>
-                    </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="card mt-3">
-        <div class="card-header d-flex justify-content-between align-items-center">
-          <h6 class="mb-0">Saving Expenses</h6>
-          <span class="badge theme-expenses" th:text="${#numbers.formatDecimal(expense.statistics.savingExpenseTotal, 1, 2)}"></span>
-        </div>
-        <div class="card-body p-1">
-          <div class="accordion accordion-flush" id="savingAccordion">
-            <div class="accordion-item"
-                 th:each="catEntry, cIter : ${expense.getPaymentsTypePerCategory(T(org.roly.personalaccountant.domain.model.dto.Payment.PaymentType).SAVING)}">
-              <h2 class="accordion-header position-relative">
-                <button class="accordion-button collapsed py-1 px-2 small" type="button"
-                        data-bs-toggle="collapse"
-                        th:attr="data-bs-target='#saving-cat-' + ${cIter.index}"
-                        th:text="${catEntry.key}">
-                </button>
-                <span class="badge bg-secondary position-absolute top-50 translate-middle-y small"
-                      style="right: 2rem; z-index: 3; font-size: 0.7rem;"
-                      th:text="${#numbers.formatDecimal(expense.getSumsTypePerCategory(T(org.roly.personalaccountant.domain.model.dto.Payment.PaymentType).SAVING)[catEntry.key], 1, 2)}"></span>
-              </h2>
-              <div th:id="'saving-cat-' + ${cIter.index}" class="accordion-collapse collapse" data-bs-parent="#savingAccordion">
-                <div class="accordion-body p-1">
-                  <table class="table table-sm mb-0 small">
-                    <tbody>
-                    <tr th:each="payment : ${catEntry.value}">
-                      <td th:text="${#temporals.format(payment.date, 'dd MMM')}"></td>
-                      <td th:text="${payment.description}"></td>
-                      <td class="text-end" th:text="${#numbers.formatDecimal(payment.amount, 1, 2)}"></td>
-                    </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <div th:replace="~{fragments/month-cards :: categoryCard('FIXED', ${expense.statistics.fixedExpenseTotal})}"></div>
+      <div th:replace="~{fragments/month-cards :: categoryCard('LEISURE', ${expense.statistics.leisureExpenseTotal})}"></div>
+      <div th:replace="~{fragments/month-cards :: categoryCard('SAVING', ${expense.statistics.savingExpenseTotal})}"></div>
+
       <div class="card mt-3">
         <div class="card-header d-flex justify-content-between align-items-center">
           <h6 class="mb-0">Pending</h6>
@@ -570,8 +325,8 @@
                 <button th:unless="${expense.done}" class="btn btn-sm btn-outline-success py-0 px-1" data-bs-toggle="modal"
                         th:attr="data-bs-target='#payPendingModal-' + ${pIter.index}">Pay
                 </button>
-                <form th:unless="${expense.done}" method="post" th:action="@{/month/skippending/{id}(id=${pending.id})}" style="display:inline;"
-                      onsubmit="return confirm('Skip this payment?');">
+                <form th:unless="${expense.done}" method="post" th:action="@{/month/skippending/{id}(id=${pending.id})}" class="d-inline"
+                      data-confirm="Skip this payment?">
                   <button type="submit" class="btn btn-sm btn-outline-warning py-0 px-1">Skip</button>
                 </form>
               </td>
@@ -581,362 +336,54 @@
         </div>
       </div>
     </div>
-
-  </div><!-- end row -->
-</div><!-- end container -->
-
-<!-- Edit Payment Modals -->
-<th:block th:each="entry, iter : ${expense.payments}">
-  <div th:each="payment, pIter : ${entry.value}">
-    <div class="modal fade" th:id="'editPaymentModal-' + ${iter.index} + '-' + ${pIter.index}" tabindex="-1">
-      <div class="modal-dialog">
-        <div class="modal-content">
-          <form method="post" th:action="@{/month/editpayment/{id}(id=${payment.id})}">
-            <div class="modal-header">
-              <h5 class="modal-title">Edit Payment</h5>
-              <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-              <div class="mb-3">
-                <label class="form-label">Description</label>
-                <input type="text" class="form-control" name="description" th:value="${payment.description}" required maxlength="255">
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Category</label>
-                <input class="form-control" name="category" list="categoryOptions" required
-                       autocomplete="off" th:value="${payment.category}" maxlength="255">
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Type</label>
-                <select class="form-select" name="type" required>
-                  <option th:each="pt : ${T(org.roly.personalaccountant.domain.model.dto.Payment.PaymentType).values()}"
-                          th:value="${pt}" th:text="${pt.displayName}" th:selected="${pt == payment.type}"></option>
-                </select>
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Amount</label>
-                <input type="number" step="0.01" min="0" class="form-control" name="amount"
-                       th:value="${#numbers.formatDecimal(payment.amount, 1, 'NONE', 2, 'POINT')}" required>
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Date</label>
-                <input type="date" class="form-control" name="date" th:value="${payment.date}" required>
-              </div>
-            </div>
-            <div class="modal-footer">
-              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-              <button type="submit" class="btn btn-primary">Save</button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </div>
   </div>
+</div>
+
+<th:block th:each="entry, iter : ${expense.payments}">
+  <th:block th:each="payment, pIter : ${entry.value}">
+    <div th:replace="~{fragments/month-modals :: paymentModal('editPaymentModal-' + ${iter.index} + '-' + ${pIter.index},
+                                                              @{/month/editpayment/{id}(id=${payment.id})}, ${payment})}"></div>
+  </th:block>
+</th:block>
+<div th:replace="~{fragments/month-modals :: paymentModal('addPaymentModal', @{/month/addpayment}, null)}"></div>
+
+<th:block th:each="income, iter : ${expense.incomes}">
+  <div
+      th:replace="~{fragments/month-modals :: incomeModal('editIncomeModal-' + ${iter.index}, @{/month/editincome/{id}(id=${income.id})}, ${income})}"></div>
+</th:block>
+<div th:replace="~{fragments/month-modals :: incomeModal('addIncomeModal', @{/month/addincome}, null)}"></div>
+
+<th:block th:each="saving, sIter : ${expense.statistics.savings}">
+  <div
+      th:replace="~{fragments/month-modals :: savingModal('editSavingModal-' + ${sIter.index}, @{/month/editsaving/{id}(id=${saving.id})}, ${saving})}"></div>
+</th:block>
+<div th:replace="~{fragments/month-modals :: savingModal('addSavingModal', @{/month/addsaving/{ym}(ym=${expense.yearMonth})}, null)}"></div>
+
+<div th:replace="~{fragments/month-modals :: budgetModal('FIXED', ${fixedBudget})}"></div>
+<div th:replace="~{fragments/month-modals :: budgetModal('LEISURE', ${leisureBudget})}"></div>
+<div th:replace="~{fragments/month-modals :: budgetModal('SAVING', ${savingBudget})}"></div>
+
+<th:block th:each="pending, pIter : ${pendingPayments}">
+  <div th:replace="~{fragments/month-modals :: payPendingModal('payPendingModal-' + ${pIter.index}, ${pending})}"></div>
 </th:block>
 
-<!-- Edit Income Modals -->
-<div th:each="income, iter : ${expense.incomes}">
-  <div class="modal fade" th:id="'editIncomeModal-' + ${iter.index}" tabindex="-1">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <form method="post" th:action="@{/month/editincome/{id}(id=${income.id})}">
-          <div class="modal-header">
-            <h5 class="modal-title">Edit Income</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-          </div>
-          <div class="modal-body">
-            <div class="mb-3">
-              <label class="form-label">Source</label>
-              <input type="text" class="form-control" name="source" th:value="${income.source}" required maxlength="255">
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Date</label>
-              <input type="date" class="form-control" name="date" th:value="${income.date}" required>
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Amount</label>
-              <input type="number" step="0.01" min="0" class="form-control" name="value"
-                     th:value="${#numbers.formatDecimal(income.value, 1, 'NONE', 2, 'POINT')}" required>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="submit" class="btn btn-primary">Save</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Add Income Modal -->
-<div class="modal fade" id="addIncomeModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <form method="post" action="/month/addincome">
-        <div class="modal-header">
-          <h5 class="modal-title">Add Income</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <div class="mb-3">
-            <label class="form-label">Source</label>
-            <input type="text" class="form-control" name="source" required maxlength="255">
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Date</label>
-            <input type="date" class="form-control" name="date" th:value="${defaultDate}" required>
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Amount</label>
-            <input type="number" step="0.01" class="form-control" name="value" required>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-success">Add</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-<!-- Edit Fixed Budget Modal -->
-<div class="modal fade" id="adjustFixedBudgetModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <form method="post" th:action="@{/month/adjustbudget/{ym}(ym=${expense.yearMonth})}" onsubmit="return validateBudget(this);">
-        <input type="hidden" name="type" value="FIXED">
-        <div class="modal-header">
-          <h5 class="modal-title">Edit Fixed Budget</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <div class="mb-3">
-            <label class="form-label">Budget amount</label>
-            <input type="number" step="0.01" min="0" class="form-control" name="value"
-                   th:value="${#numbers.formatDecimal(fixedBudget, 1, 'NONE', 2, 'POINT')}" required>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-success">Save</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-<!-- Edit Leisure Budget Modal -->
-<div class="modal fade" id="adjustLeisureBudgetModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <form method="post" th:action="@{/month/adjustbudget/{ym}(ym=${expense.yearMonth})}" onsubmit="return validateBudget(this);">
-        <input type="hidden" name="type" value="LEISURE">
-        <div class="modal-header">
-          <h5 class="modal-title">Edit Leisure Budget</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <div class="mb-3">
-            <label class="form-label">Budget amount</label>
-            <input type="number" step="0.01" min="0" class="form-control" name="value"
-                   th:value="${#numbers.formatDecimal(leisureBudget, 1, 'NONE', 2, 'POINT')}" required>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-success">Save</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-<!-- Edit Saving Budget Modal -->
-<div class="modal fade" id="adjustSavingBudgetModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <form method="post" th:action="@{/month/adjustbudget/{ym}(ym=${expense.yearMonth})}" onsubmit="return validateBudget(this);">
-        <input type="hidden" name="type" value="SAVING">
-        <div class="modal-header">
-          <h5 class="modal-title">Edit Saving Budget</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <div class="mb-3">
-            <label class="form-label">Budget amount</label>
-            <input type="number" step="0.01" min="0" class="form-control" name="value"
-                   th:value="${#numbers.formatDecimal(savingBudget, 1, 'NONE', 2, 'POINT')}" required>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-success">Save</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-<!-- Pull Recurring Modal -->
 <div class="modal fade" id="pullRecurringModal" tabindex="-1">
   <div class="modal-dialog">
     <div class="modal-content">
       <form method="post" th:action="@{/month/pullrecurring/{ym}(ym=${expense.yearMonth})}">
-        <div class="modal-header">
-          <h5 class="modal-title">Pull Recurring Payments</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
+        <div th:replace="~{fragments/month-modals :: modalHeader('Pull Recurring Payments')}"></div>
         <div class="modal-body">
           <div th:if="${recurringTemplates.isEmpty()}" class="text-muted">No recurring templates defined. <a href="/recurring">Create some first.</a>
           </div>
           <div th:replace="~{fragments/recurring-tabs :: tabs(${recurringByType}, 'pull')}"></div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-success">Pull Selected</button>
-        </div>
+        <div th:replace="~{fragments/month-modals :: modalFooter('Pull Selected', 'btn-success')}"></div>
       </form>
     </div>
   </div>
 </div>
 
-<!-- Pay Pending Modals -->
-<div th:each="pending, pIter : ${pendingPayments}">
-  <div class="modal fade" th:id="'payPendingModal-' + ${pIter.index}" tabindex="-1">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <form method="post" th:action="@{/month/paypending/{id}(id=${pending.id})}">
-          <div class="modal-header">
-            <h5 class="modal-title" th:text="'Pay: ' + ${pending.name}">Pay Pending</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-          </div>
-          <div class="modal-body">
-            <div class="mb-3">
-              <label class="form-label">Date</label>
-              <input type="date" class="form-control" name="date" th:value="${defaultDate}"
-                     required>
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Amount</label>
-              <input type="number" step="0.01" class="form-control" name="amount" th:value="${pending.amount}" required>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="submit" class="btn btn-success">Confirm Payment</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Add Saving Modal -->
-<div class="modal fade" id="addSavingModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <form method="post" th:action="@{/month/addsaving/{ym}(ym=${expense.yearMonth})}">
-        <div class="modal-header">
-          <h5 class="modal-title">Add Saving</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <div class="mb-3">
-            <label class="form-label">Name</label>
-            <input type="text" class="form-control" name="name" required maxlength="255">
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Percentage</label>
-            <input type="number" step="0.01" class="form-control" name="percentage" required>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-success">Add</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-<!-- Edit Saving Modals -->
-<div th:each="saving, sIter : ${expense.statistics.savings}">
-  <div class="modal fade" th:id="'editSavingModal-' + ${sIter.index}" tabindex="-1">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <form method="post" th:action="@{/month/editsaving/{id}(id=${saving.id})}">
-          <div class="modal-header">
-            <h5 class="modal-title">Edit Saving</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-          </div>
-          <div class="modal-body">
-            <div class="mb-3">
-              <label class="form-label">Name</label>
-              <input type="text" class="form-control" name="name" th:value="${saving.name}" required maxlength="255">
-            </div>
-            <div class="mb-3">
-              <label class="form-label">Percentage</label>
-              <input type="number" step="0.01" min="0" class="form-control" name="percentage"
-                     th:value="${#numbers.formatDecimal(saving.percentage, 1, 'NONE', 2, 'POINT')}" required>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="submit" class="btn btn-primary">Save</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Add Payment Modal -->
-<div class="modal fade" id="addPaymentModal" tabindex="-1">
-  <div class="modal-dialog">
-    <div class="modal-content">
-      <form method="post" action="/month/addpayment">
-        <div class="modal-header">
-          <h5 class="modal-title">Add Payment</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-        </div>
-        <div class="modal-body">
-          <div class="mb-3">
-            <label class="form-label">Description</label>
-            <input type="text" class="form-control" name="description" required maxlength="255">
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Category</label>
-            <input class="form-control" name="category" list="categoryOptions" required autocomplete="off" maxlength="255">
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Type</label>
-            <select class="form-select" name="type" required>
-              <option th:each="pt : ${T(org.roly.personalaccountant.domain.model.dto.Payment.PaymentType).values()}"
-                      th:value="${pt}" th:text="${pt.displayName}"></option>
-            </select>
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Amount</label>
-            <input type="number" step="0.01" class="form-control" name="amount" required>
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Date</label>
-            <input type="date" class="form-control" name="date" id="paymentDate" required>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-          <button type="submit" class="btn btn-primary">Add</button>
-        </div>
-      </form>
-    </div>
-  </div>
-</div>
-
-<!-- Theme color pickers -->
-<div class="position-fixed bottom-0 end-0 m-3 card shadow-sm p-2" style="z-index: 1050; width: 15rem;">
+<div class="position-fixed bottom-0 end-0 m-3 card shadow-sm p-2 theme-picker">
   <div class="small fw-bold mb-1">Theme colors</div>
   <label class="d-flex align-items-center justify-content-between small mb-1">
     <span>Income / Saving</span>
@@ -954,62 +401,6 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-  function validateBudget(form) {
-    var value = parseFloat(form.elements['value'].value);
-    if (isNaN(value) || value >= 0) {
-      return true;
-    }
-    alert('Budget cannot be negative.');
-    return false;
-  }
-
-  (function () {
-    var defaults = {'--theme-green': '#198754', '--theme-teal': '#0dcaf0', '--theme-yellow': '#ffc107'};
-    var pickers = {'--theme-green': 'themeGreen', '--theme-teal': 'themeTeal', '--theme-yellow': 'themeYellow'};
-
-    function apply(varName, value) {
-      document.documentElement.style.setProperty(varName, value);
-    }
-
-    function init() {
-      Object.keys(pickers).forEach(function (varName) {
-        var input = document.getElementById(pickers[varName]);
-        var saved = localStorage.getItem('pa' + varName);
-        if (saved) {
-          apply(varName, saved);
-          if (input) {
-            input.value = saved;
-          }
-        }
-        if (input) {
-          input.addEventListener('input', function () {
-            apply(varName, input.value);
-            localStorage.setItem('pa' + varName, input.value);
-          });
-        }
-      });
-      var reset = document.getElementById('themeReset');
-      if (reset) {
-        reset.addEventListener('click', function () {
-          Object.keys(defaults).forEach(function (varName) {
-            apply(varName, defaults[varName]);
-            localStorage.removeItem('pa' + varName);
-            var input = document.getElementById(pickers[varName]);
-            if (input) {
-              input.value = defaults[varName];
-            }
-          });
-        });
-      }
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', init);
-    } else {
-      init();
-    }
-  })();
-</script>
+<script th:src="@{/js/detail.js}"></script>
 </body>
 </html>
